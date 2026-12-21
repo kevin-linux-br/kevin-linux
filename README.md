@@ -17,6 +17,14 @@ começar.
 > Se você sabe programar, testar ou só tem uma ideia boa, [ajude a
 > melhorar](#ajude-a-melhorar) — toda ajuda é bem-vinda.
 
+## Telas
+
+| Área de trabalho | Menu de programas |
+|---|---|
+| <img src="docs/IMG-20261220-WA9504.jpg" alt="Área de trabalho do Kevin Linux" width="260"> | <img src="docs/IMG-20261220-WA3901.jpg" alt="Menu de programas do Kevin Linux" width="260"> |
+| **Terminal** | **Navegador** |
+| <img src="docs/IMG-20261220-WA7262.jpg" alt="Terminal do Kevin Linux rodando o neofetch" width="260"> | <img src="docs/IMG-20261220-WA0036.jpg" alt="Navegador do Kevin Linux aberto na Wikipédia" width="260"> |
+
 ## O que tem dentro
 
 - **Escolha do Linux na abertura**, em cartões grandes e simples:
