@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Kevin Linux">
+  <rect width="512" height="512" rx="96" fill="#0b2a5b"/>
+  <ellipse cx="256" cy="272" rx="132" ry="168" fill="#22b14c"/>
+  <ellipse cx="256" cy="330" rx="86" ry="104" fill="#ffffff"/>
+  <circle cx="212" cy="196" r="17" fill="#0b2a5b"/>
+  <circle cx="300" cy="196" r="17" fill="#0b2a5b"/>
+  <circle cx="218" cy="190" r="6" fill="#ffffff"/>
+  <circle cx="306" cy="190" r="6" fill="#ffffff"/>
+  <path d="M216 232 L296 232 L256 272 Z" fill="#f59e0b"/>
+  <rect x="196" y="300" width="120" height="150" rx="18" fill="#0b2a5b"/>
+  <rect x="210" y="318" width="92" height="104" rx="8" fill="#22b14c"/>
+  <path d="M232 352 L258 370 L232 388" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="266" y="382" width="28" height="10" rx="5" fill="#ffffff"/>
+  <ellipse cx="196" cy="458" rx="38" ry="14" fill="#f59e0b"/>
+  <ellipse cx="316" cy="458" rx="38" ry="14" fill="#f59e0b"/>
+</svg>

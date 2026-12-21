@@ -1,0 +1,18 @@
+# Build
+out/
+*.apk
+*.idsig
+*.keystore
+
+# Binarios de terceiros baixados pelos scripts fetch-*.sh
+vendor/deps/*.jar
+vendor/deps/*.aar
+lib/arm64-v8a/*.so
+
+# Icones PNG gerados localmente (o icone do app e vetor em res/drawable)
+res/mipmap-*/ic_launcher*.png
+
+# Arquivos locais de trabalho
+github/*.json
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*

@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kevin Linux</title>
+<link rel="stylesheet" href="xterm.css">
+<script src="xterm.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden;
+    font-family: system-ui, Roboto, sans-serif; background:#0b1220; color:#e8eefc; }
+  button { font-family: inherit; cursor:pointer; }
+  #tela-inicial { position:fixed; inset:0; display:flex; align-items:flex-start; justify-content:center;
+    background:linear-gradient(160deg,#0b1730,#0b1220 60%,#10203f); overflow-y:auto;
+    padding:calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .cartao { background:#12203d; border:1px solid #24406e; border-radius:18px; padding:22px;
+    max-width:440px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,.5); }
+  .cartao h1 { margin:0 0 4px; font-size:26px; }
+  .cartao .sub { color:#9db4dd; margin:0 0 14px; font-size:14px; line-height:1.45; }
+  .cartao p { font-size:14px; line-height:1.5; color:#c9d8f5; }
+  .grande { width:100%; padding:15px; font-size:17px; font-weight:700; border:0; border-radius:13px;
+    background:#22c55e; color:#06280f; }
+  .grande:disabled { background:#33507e; color:#9db4dd; }
+  .secundario { width:100%; padding:12px; font-size:15px; border-radius:13px; margin-top:10px;
+    background:transparent; color:#e8eefc; border:1px solid #33507e; }
+  .perigo { border-color:#7e3333; color:#f3b3b3; }
+  .barra { height:14px; background:#0b1220; border-radius:8px; overflow:hidden; margin:12px 0 6px;
+    border:1px solid #24406e; }
+  .barra > div { height:100%; width:0%; background:#22c55e; transition:width .25s; }
+  .miudo { font-size:12.5px; color:#9db4dd; line-height:1.45; }
+  .distro { display:flex; gap:11px; width:100%; text-align:left; align-items:flex-start;
+    background:#0e1c36; border:2px solid #24406e; color:#e8eefc; border-radius:14px;
+    padding:13px; margin-bottom:9px; font-size:14px; }
+  .distro.selecionada { border-color:#22c55e; background:#123524; }
+  .distro .radio { font-size:19px; line-height:1.2; }
+  .distro .info { flex:1; }
+  .distro .info b { display:block; font-size:16px; }
+  .distro .info span { color:#9db4dd; font-size:12.5px; line-height:1.45; display:block; }
+  .distro .selo { flex:0 0 auto; background:#1d4ed8; border-radius:8px; padding:3px 8px;
+    font-size:11.5px; font-weight:700; }
+  .erro { background:#3d1420; border:1px solid #7e3333; color:#f3c3c3; border-radius:12px;
+    padding:12px; font-size:14px; line-height:1.45; margin:12px 0; display:none; }
+
+  #desktop { position:fixed; inset:0; display:none;
+    background:linear-gradient(160deg,#0e2145,#0b1220 55%,#0d2b26); }
+  #topo { position:absolute; top:env(safe-area-inset-top, 0px); left:0; right:0; height:38px;
+    display:flex; align-items:center; gap:10px; padding:0 14px;
+    background:rgba(8,15,30,.75); font-size:14px; z-index:50; }
+  #topo b { font-size:14.5px; flex:1; min-width:0; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; }
+  #topo-relogio { flex:0 0 auto; color:#c9d8f5; font-weight:700; }
+  #icones { position:absolute; top:calc(50px + env(safe-area-inset-top, 0px)); left:14px;
+    display:grid; grid-template-columns:repeat(2, 76px); gap:14px 10px; z-index:1; }
+  .icone { width:76px; text-align:center; background:none; border:0; color:#e8eefc; padding:0; }
+  .icone .emoji { font-size:34px; display:block; background:rgba(18,32,61,.85);
+    border:1px solid #24406e; border-radius:16px; padding:9px 0; }
+  .icone span { font-size:12px; display:block; margin-top:4px; text-shadow:0 1px 3px #000; }
+  #relogio-grande { position:absolute; top:calc(56px + env(safe-area-inset-top, 0px)); right:18px;
+    text-align:right; z-index:1; max-width:46vw; }
+    text-shadow:0 2px 8px rgba(0,0,0,.6); }
+  #relogio-grande .hora { font-size:38px; font-weight:700; }
+  #relogio-grande .data { color:#c9d8f5; font-size:14px; text-transform:capitalize; }
+
+  .janela { position:absolute; background:#101d36; border:1px solid #2a4a80; border-radius:14px;
+    box-shadow:0 14px 44px rgba(0,0,0,.55); display:flex; flex-direction:column; overflow:hidden;
+    min-width:250px; min-height:180px; }
+  .janela .titulo { height:42px; flex:0 0 42px; display:flex; align-items:center; gap:8px;
+    padding:0 8px 0 14px; background:#16294d; font-weight:700; font-size:15px; touch-action:none; }
+  .janela .titulo .nome { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .janela .titulo button { width:34px; height:34px; border-radius:9px; border:0; font-size:15px;
+    background:#223c6b; color:#e8eefc; }
+  .janela .titulo .fechar { background:#7e2d2d; }
+  .janela .corpo { flex:1; overflow:auto; padding:14px; font-size:14.5px; line-height:1.5; }
+  .janela .corpo.sem-pad { padding:0; overflow:hidden; display:flex; flex-direction:column; }
+
+  #barra-tarefas { position:absolute; left:0; right:0; bottom:0; z-index:60;
+    min-height:56px; background:rgba(8,15,30,.94); border-top:1px solid #24406e;
+    display:flex; align-items:center; gap:8px;
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  #btn-menu { flex:0 0 auto; border:0; background:#22c55e; color:#06280f;
+    border-radius:12px; padding:11px 16px; font-size:15.5px; font-weight:800; }
+  #btn-menu.aberto { background:#16a34a; color:#eafff1; }
+  #tarefas-abertas { flex:1; min-width:0; display:flex; gap:8px; overflow-x:auto;
+    padding:2px 0; scrollbar-width:none; }
+  #tarefas-abertas::-webkit-scrollbar { display:none; }
+  #tarefas-abertas button { flex:0 0 auto; border:1px solid #2a4a80; background:#16294d;
+    color:#e8eefc; border-radius:11px; padding:9px 13px; font-size:14px; }
+  #tarefas-abertas button.ativo { background:#1d4ed8; }
+  #barra-relogio { flex:0 0 auto; text-align:right; line-height:1.15; padding-right:2px; }
+  #barra-relogio .hora { font-size:16px; font-weight:800; display:block; }
+  #barra-relogio .data { font-size:11px; color:#9db4dd; display:block; }
+  /* menu iniciar tipo Mint/Windows */
+  #menu-iniciar { position:absolute; left:8px; z-index:59; display:none;
+    bottom:calc(64px + env(safe-area-inset-bottom, 0px));
+    width:min(350px, calc(100vw - 16px));
+    max-height:calc(100dvh - 140px); overflow-y:auto;
+    background:rgba(13,25,48,.98); border:1px solid #2a4a80; border-radius:18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.6); padding:14px; }
+  #menu-iniciar.aberto { display:block; }
+  #menu-iniciar .menu-topo { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  #menu-iniciar .menu-topo b { flex:1; min-width:0; font-size:16px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; }
+  #menu-busca { width:100%; padding:12px; border-radius:11px; border:1px solid #2a4a80;
+    background:#0b1220; color:#e8eefc; font-size:15px; margin-bottom:8px; }
+  .menu-grupo { font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    color:#9db4dd; margin:12px 2px 6px; }
+  .menu-item { display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    background:transparent; border:0; color:#e8eefc; border-radius:12px;
+    padding:11px 10px; font-size:15.5px; }
+  .menu-item:active { background:#16294d; }
+  .menu-item .emoji { font-size:22px; width:30px; text-align:center; flex:0 0 30px; }
+  .menu-item .info { flex:1; min-width:0; }
+  .menu-item .info small { display:block; color:#9db4dd; font-size:12px; }
+  .menu-item.parar { color:#f3b3b3; }
+  #menu-vazio { color:#9db4dd; font-size:14px; padding:10px 2px; display:none; }
+
+  #term-wrap { flex:1; position:relative; background:#000; padding:4px; overflow:hidden; }
+  /* O xterm.js esconde o textarea fora da tela (left:-9999em, 0x0) e o
+     Android nao abre o teclado para campo assim. Mantemos o campo dentro
+     da tela, minusculo e transparente, para o toque abrir o teclado. */
+  #term-wrap .xterm-helper-textarea { left:0 !important; top:auto !important; bottom:0;
+    width:28px !important; height:28px !important; opacity:.01; z-index:6;
+    font-size:16px; color:transparent; caret-color:transparent; background:transparent; }
+  /* Barra de teclas sempre visivel inteira (antes rolava de lado e o
+     Ctrl+C ficava escondido no fim): quebra em linhas se precisar. */
+  #teclas { flex:0 0 auto; display:flex; flex-wrap:wrap; gap:6px; padding:7px; background:#0b1220; }
+  #teclas button { flex:1 1 auto; min-width:42px; padding:11px 6px; border-radius:9px; border:1px solid #2a4a80;
+    background:#16294d; color:#e8eefc; font-size:14px; touch-action:manipulation; }
+  #teclas button.parar { flex:2 1 auto; background:#b91c1c; border-color:#ef4444;
+    color:#fff; font-weight:800; }
+  #teclas button.ligado { background:#22c55e; color:#06280f; font-weight:700; }
+
+  .item-arquivo { display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+    background:#16294d; border:1px solid #24406e; color:#e8eefc; border-radius:12px;
+    padding:12px; margin-bottom:8px; font-size:15px; }
+  .item-arquivo .tam { margin-left:auto; color:#9db4dd; font-size:12.5px; }
+  .linha-botoes { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .linha-botoes button, .botao { border:1px solid #2a4a80; background:#16294d; color:#e8eefc;
+    border-radius:11px; padding:11px 14px; font-size:14.5px; }
+  .botao.verde { background:#22c55e; color:#06280f; font-weight:700; border:0; }
+  textarea.editor { width:100%; height:100%; min-height:200px; background:#0b1220; color:#e8eefc;
+    border:1px solid #24406e; border-radius:12px; padding:12px; font-family:monospace; font-size:14px; }
+  input.campo { width:100%; padding:12px; border-radius:11px; border:1px solid #2a4a80;
+    background:#0b1220; color:#e8eefc; font-size:15px; margin-bottom:10px; }
+  code { background:#0b1220; padding:2px 6px; border-radius:6px; font-size:13.5px; }
+  .pacote { display:flex; align-items:center; gap:10px; background:#16294d; border:1px solid #24406e;
+    border-radius:12px; padding:12px; margin-bottom:8px; }
+  .pacote .info { flex:1; }
+  .pacote .info b { display:block; font-size:15px; }
+  .pacote .info span { color:#9db4dd; font-size:12.5px; }
+  /* tela inicial clara: Qual Linux voce quer? */
+  .cartao h1.pergunta { font-size:30px; text-align:center; margin-bottom:6px; }
+  .cartao .sub.centro { text-align:center; }
+  .distro { padding:17px 15px; border-radius:16px; margin-bottom:12px; }
+  .distro .info b { font-size:20px; }
+  .distro .info span { font-size:14px; }
+  .distro .info .detalhe { font-size:15px; color:#e8eefc; font-weight:700; margin-top:3px; }
+  /* calculadora */
+  .calc-visor { background:#0b1220; border:1px solid #24406e; border-radius:12px;
+    padding:16px; font-size:32px; font-weight:700; text-align:right; margin-bottom:10px;
+    min-height:72px; word-break:break-all; }
+  .calc-grade { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .calc-grade button { padding:16px 0; font-size:20px; font-weight:700; border-radius:12px;
+    border:1px solid #2a4a80; background:#16294d; color:#e8eefc; }
+  .calc-grade button.op { background:#1d4ed8; }
+  .calc-grade button.igual { background:#22c55e; color:#06280f; }
+  /* desenho */
+  .cores { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; align-items:center; }
+  .cor { width:38px; height:38px; border-radius:50%; border:3px solid #24406e; padding:0; }
+  .cor.ativa { border-color:#fff; }
+  canvas.desenho { width:100%; flex:1; min-height:260px; background:#fff; border-radius:12px;
+    touch-action:none; }
+  /* musica */
+  .piano { display:flex; gap:5px; }
+  .piano button { flex:1; height:150px; border-radius:0 0 10px 10px; border:1px solid #9db4dd;
+    background:#f8fafc; color:#16265c; font-weight:800; font-size:14px; }
+  .piano button:active { background:#bbf7d0; }
+  /* calendario */
+  .cal-grade { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; text-align:center; }
+  .cal-grade div { padding:9px 0; border-radius:10px; font-size:14.5px; background:#16294d; }
+  .cal-grade .cab { background:none; font-weight:800; color:#9db4dd; }
+  .cal-grade .hoje { background:#22c55e; color:#06280f; font-weight:800; }
+  .cal-grade .vazio { background:none; }
+  /* monitor */
+  .medidor { margin-bottom:16px; }
+  .medidor b { display:flex; justify-content:space-between; font-size:15px; margin-bottom:5px; }
+  .medidor b span { color:#9db4dd; font-weight:400; }
+  /* ajuda curta */
+  .ajuda-item { background:#16294d; border:1px solid #24406e; border-radius:12px;
+    padding:13px; margin-bottom:9px; }
+  .ajuda-item b { display:block; font-size:16px; margin-bottom:3px; }
+  .ajuda-item p { margin:0; color:#c9d8f5; }
+  
+  .icone .emoji { font-size:27px; padding:7px 0; }
+
+  /* suite leve estilo live CD (5.0) */
+  .barra-ferramentas button { padding:9px 12px; }
+  .pagina { flex:1; overflow:auto; background:#fff; color:#111827; border-radius:12px;
+    padding:18px; font-size:16px; line-height:1.55; min-height:220px; outline:none; }
+  .planilha-wrap { overflow:auto; border:1px solid #24406e; border-radius:12px; }
+  table.planilha { border-collapse:collapse; width:100%; background:#0b1220; }
+  table.planilha th { background:#16294d; color:#9db4dd; padding:7px; font-size:13px;
+    border:1px solid #24406e; }
+  table.planilha td { border:1px solid #24406e; padding:0; }
+  table.planilha input { width:74px; padding:9px 7px; background:transparent; border:0;
+    color:#e8eefc; font-size:14.5px; outline:none; }
+  table.planilha input:focus { background:#16294d; }
+  table.planilha input.formula { color:#86efac; font-weight:700; }
+  .slide-grande { background:linear-gradient(150deg,#1d4ed8,#0b1220); border-radius:16px;
+    padding:34px 24px; text-align:center; min-height:280px; display:flex;
+    flex-direction:column; justify-content:center; }
+  .slide-grande h1 { font-size:30px; margin:0 0 14px; }
+  .slide-grande p { font-size:18px; color:#dbeafe; line-height:1.55; margin:0; }
+  .img-palco { flex:1; overflow:hidden; display:flex; align-items:center;
+    justify-content:center; background:#000; border-radius:12px; min-height:240px; }
+  .img-palco img { max-width:100%; max-height:100%; transition:transform .2s; }
+  .campo-minado { display:grid; grid-template-columns:repeat(9,1fr); gap:4px;
+    max-width:380px; margin:0 auto; }
+  .campo-minado button { aspect-ratio:1; border-radius:8px; border:1px solid #2a4a80;
+    background:#1d4ed8; color:#fff; font-size:16px; font-weight:800; padding:0; }
+  .campo-minado button.aberta { background:#0b1220; }
+  .campo-minado button[data-n="1"] { color:#60a5fa; }
+  .campo-minado button[data-n="2"] { color:#4ade80; }
+  .campo-minado button[data-n="3"] { color:#f87171; }
+  .campo-minado button[data-n="4"] { color:#c084fc; }
+  body.tema-claro .janela { background:#f8fafc; color:#111827; border-color:#94a3b8; }
+  body.tema-claro .janela .titulo { background:#e2e8f0; color:#111827; }
+  body.tema-claro .janela .titulo button { background:#cbd5e1; color:#111827; }
+  body.tema-claro .janela .titulo .fechar { background:#fca5a5; }
+  body.tema-claro .miudo { color:#475569; }
+  body.tema-claro .pacote, body.tema-claro .ajuda-item, body.tema-claro .item-arquivo {
+    background:#e2e8f0; border-color:#94a3b8; color:#111827; }
+  body.tema-claro .pacote .info span { color:#475569; }
+  body.tema-claro input.campo, body.tema-claro textarea.editor {
+    background:#fff; color:#111827; border-color:#94a3b8; }
+  body.tema-claro #menu-iniciar { background:rgba(248,250,252,.98); color:#111827;
+    border-color:#94a3b8; }
+  body.tema-claro .menu-item { color:#111827; }
+  body.tema-claro .menu-item .info small, body.tema-claro .menu-grupo { color:#475569; }
+  body.tema-claro #menu-busca { background:#fff; color:#111827; border-color:#94a3b8; }
+
+  /* 6.0: login, temas, ferramentas */
+  #tela-login { position:fixed; inset:0; z-index:200; display:none;
+    align-items:center; justify-content:center; padding:18px;
+    background:linear-gradient(160deg,#0b1730,#0b1220 60%,#10203f); }
+  #tela-login.aberta { display:flex; }
+  #modal-admin { position:fixed; inset:0; z-index:210; display:none;
+    align-items:center; justify-content:center; padding:18px;
+    background:rgba(0,0,0,.65); }
+  #modal-admin.aberto { display:flex; }
+  .ferr-grade { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:12px; }
+  .ferr-grade button { padding:15px 8px; font-size:15px; font-weight:700;
+    border-radius:13px; border:1px solid #2a4a80; background:#16294d; color:#e8eefc; }
+  .ferr-grade button.ligado { background:#f59e0b; color:#451a03; border:0; }
+  .leitura { background:#0b1220; border:1px solid #24406e; border-radius:12px;
+    padding:13px; margin-bottom:10px; font-size:15px; line-height:1.55; }
+  body.tema-verde .janela .titulo { background:#14532d; }
+  body.tema-verde #btn-menu { background:#4ade80; }
+  body.tema-roxo .janela .titulo { background:#4c1d95; }
+  body.tema-roxo #btn-menu { background:#c084fc; color:#2e1065; }
+  canvas.cobrinha { width:100%; max-width:360px; aspect-ratio:1; display:block;
+    margin:0 auto; background:#052e16; border-radius:12px; touch-action:none; }
+  .setas { display:grid; grid-template-columns:repeat(3,64px); gap:7px;
+    justify-content:center; margin-top:10px; }
+  .setas button { padding:15px 0; font-size:20px; border-radius:12px;
+    border:1px solid #2a4a80; background:#16294d; color:#e8eefc; }
+</style>
+</head>
+<body>
+
+<div id="tela-inicial">
+  <div class="cartao">
+    <h1 class="pergunta" id="inst-titulo">🐧 Qual Linux você quer?</h1>
+    <p class="sub centro" id="inst-intro">Toque num cartão para baixar e instalar.
+    Depois funciona sem internet.</p>
+    <div id="lista-distros"></div>
+    <div class="erro" id="inst-erro"></div>
+    <div id="inst-progresso" style="display:none">
+      <div class="barra"><div id="inst-barra"></div></div>
+      <p class="miudo" id="inst-status">Preparando…</p>
+    </div>
+    <button class="grande" id="btn-instalar">Baixar e instalar</button>
+    <button class="secundario" id="btn-cancelar" style="display:none">Cancelar</button>
+    <button class="secundario" id="btn-voltar" style="display:none">⬅ Voltar sem trocar</button>
+    <p class="miudo" style="text-align:center;margin:14px 0 0">Kevin Linux 8.0</p>
+  </div>
+</div>
+
+
+<div id="tela-login">
+  <div class="cartao">
+    <h1 class="pergunta" id="login-titulo">🐧 Kevin Linux</h1>
+    <p class="sub centro" id="login-sub"></p>
+    <input class="campo" id="login-usuario" placeholder="Usuário" autocomplete="off">
+    <input class="campo" id="login-senha" type="password" placeholder="Senha">
+    <input class="campo" id="login-senha2" type="password" placeholder="Repita a senha" style="display:none">
+    <div class="erro" id="login-erro"></div>
+    <button class="grande" id="login-btn">Entrar</button>
+    <button class="secundario" id="login-pular" style="display:none">Agora não, entrar sem login</button>
+    <p class="miudo" style="text-align:center;margin:12px 0 0">A senha fica guardada só como
+    código embaralhado (hash) neste aparelho. É uma trava do aplicativo,
+    não é a criptografia do Android.</p>
+  </div>
+</div>
+
+<div id="modal-admin">
+  <div class="cartao">
+    <h1 style="font-size:22px">🔐 Senha de administrador</h1>
+    <p class="sub" id="admin-sub">Confirme sua senha para continuar.</p>
+    <input class="campo" id="admin-senha" type="password" placeholder="Senha">
+    <div class="erro" id="admin-erro"></div>
+    <button class="grande" id="admin-btn">Confirmar</button>
+    <button class="secundario" id="admin-cancelar">Cancelar</button>
+  </div>
+</div>
+
+<div id="desktop">
+  <div id="topo"><b id="topo-nome">🐧 Kevin Linux</b><span id="topo-relogio"></span></div>
+  <div id="relogio-grande"><div class="hora" id="hora-grande">--:--</div><div class="data" id="data-grande"></div></div>
+  <div id="icones"></div>
+  <div id="janelas"></div>
+  <div id="menu-iniciar">
+    <div class="menu-topo"><span style="font-size:26px">🐧</span><b id="menu-nome">Kevin Linux</b></div>
+    <input id="menu-busca" placeholder="🔎 Buscar programa…" autocomplete="off">
+    <div id="menu-lista"></div>
+    <p id="menu-vazio">Nenhum programa com esse nome.</p>
+  </div>
+  <div id="barra-tarefas">
+    <button id="btn-menu">🐧 Menu</button>
+    <div id="tarefas-abertas"></div>
+    <div id="barra-relogio"><span class="hora" id="barra-hora">--:--</span><span class="data" id="barra-data"></span></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const KL = (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.KevinLinux) || null;
+const $ = id => document.getElementById(id);
+let instalado = false;
+
+function mb(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(0) + " KB";
+  return (bytes/1024/1024).toFixed(1).replace(".", ",") + " MB";
+}
+function b64encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function b64decodeBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/* ---------- tela inicial / escolha da distribuicao ---------- */
+const DISTRO_INFO = {
+  alpine: { desc:"O mais leve de todos. Liga rápido e ocupa pouquíssimo espaço.",
+            peso:"Leve · cerca de 8 MB instalado" },
+  ubuntu: { desc:"O Linux mais conhecido, com apt de verdade (apt install).",
+            peso:"Médio · cerca de 100 MB instalado" },
+  void:   { desc:"Rápido e diferente, feito do zero, com o gerenciador xbps.",
+            peso:"Médio · cerca de 290 MB instalado" },
+  debian: { desc:"O pai do Ubuntu: estável, clássico, com apt de verdade.",
+            peso:"Pesado · cerca de 480 MB instalado" },
+  arch:   { desc:"O queridinho de quem gosta de montar tudo, com pacman. O maior da lista.",
+            peso:"Muito pesado · cerca de 910 MB instalado" },
+};
+let estadoAtual = null;
+let selecionada = "alpine";
+let modoTroca = false;
+let aguardandoId = null;
+
+function distroSelecionada() {
+  if (!estadoAtual) return null;
+  return estadoAtual.distros.find(d => d.id === selecionada) || estadoAtual.distros[0];
+}
+
+function desenharDistros() {
+  const caixa = $("lista-distros");
+  if (!estadoAtual) { caixa.innerHTML = '<p class="miudo">Lendo…</p>'; return; }
+  caixa.innerHTML = "";
+  for (const d of estadoAtual.distros) {
+    const info = DISTRO_INFO[d.id] || { desc:"", peso:"" };
+    const b = document.createElement("button");
+    b.className = "distro" + (d.id === selecionada ? " selecionada" : "");
+    b.innerHTML =
+      '<span class="radio">' + (d.id === selecionada ? "🔘" : "⚪") + "</span>" +
+      '<span class="info"><b>' + d.nome + "</b><span>" + info.desc + "</span>" +
+      '<span class="detalhe">⬇️ ' + mb(d.bytes) + " · pacotes com " + d.gerenciador + "</span>" +
+      "<span>" + info.peso + "</span>" +
+      (d.parcialBytes > 0 && !d.instalada
+        ? "<span>Já tem " + mb(d.parcialBytes) + " baixados — continua de onde parou.</span>" : "") +
+      "</span>" +
+      (d.instalada ? '<span class="selo">instalado</span>' : "");
+    b.disabled = !!estadoAtual.baixando;
+    b.addEventListener("click", () => { selecionada = d.id; atualizarEstado(estadoAtual); instalarSelecionada(); });
+    caixa.appendChild(b);
+  }
+}
+
+async function atualizarEstado(e) {
+  if (!e) e = await KL.estado();
+  estadoAtual = e;
+  instalado = !!e.instalado;
+  if (aguardandoId && instalado && e.distroId === aguardandoId && !e.baixando) {
+    aguardandoId = null;
+    modoTroca = false;
+    fecharTodasJanelas();
+    mostrarDesktop();
+    return;
+  }
+  if (instalado && !modoTroca && !e.baixando) { mostrarDesktop(); return; }
+  if (!e.baixando && !modoTroca && instalado) selecionada = e.distroId;
+  desenharDistros();
+  const d = distroSelecionada();
+  const btn = $("btn-instalar"), canc = $("btn-cancelar"), voltar = $("btn-voltar");
+  voltar.style.display = (modoTroca && instalado && !e.baixando) ? "block" : "none";
+  $("inst-titulo").textContent = modoTroca && instalado
+    ? "🔀 Trocar de Linux" : "🐧 Qual Linux você quer?";
+  $("inst-intro").innerHTML = modoTroca && instalado
+    ? "Hoje você usa o <b>" + e.distro + "</b>.<br>Toque num cartão para trocar."
+    : "Toque num cartão para baixar e instalar.<br>Depois funciona sem internet.";
+  if (e.baixando) {
+    $("inst-progresso").style.display = "block";
+    btn.disabled = true;
+    btn.textContent = e.fase === "instalando" ? "Instalando o " + e.baixandoNome + "…" :
+                      e.fase === "conferindo" ? "Conferindo o arquivo…" :
+                      "Baixando o " + e.baixandoNome + "…";
+    canc.style.display = "block";
+    const pct = e.total ? Math.min(100, Math.round(e.bytes * 100 / e.total)) : 0;
+    $("inst-barra").style.width = (e.fase === "instalando" ? 100 : pct) + "%";
+    $("inst-status").textContent =
+      e.fase === "baixando" ? "Baixando o " + e.baixandoNome + ": " + mb(e.bytes) +
+        " de " + mb(e.total) + " (" + pct + "%)" :
+      e.fase === "conferindo" ? "Conferindo a assinatura SHA-256…" :
+      e.fase === "instalando" ? "Instalando dentro do aplicativo… " +
+        (e.arquivos ? e.arquivos.toLocaleString("pt-BR") + " arquivos até agora. " : "") +
+        "Os grandes demoram um pouco, não feche o app." :
+      "Preparando…";
+  } else {
+    $("inst-progresso").style.display = "none";
+    canc.style.display = "none";
+    if (d && d.instalada) {
+      btn.disabled = true;
+      btn.textContent = "✅ Esse é o seu Linux atual";
+    } else if (d) {
+      btn.disabled = false;
+      btn.textContent = (d.parcialBytes > 0)
+        ? "⬇️ Continuar o " + d.nome + " (" + mb(d.parcialBytes) + " já baixados)"
+        : "⬇️ Baixar o " + d.nome + " (" + mb(d.bytes) + ")";
+    }
+  }
+  if (e.erro) {
+    $("inst-erro").style.display = "block";
+    $("inst-erro").textContent = "⚠️ " + e.erro;
+  } else {
+    $("inst-erro").style.display = "none";
+  }
+}
+
+async function instalarSelecionada() {
+  const d = distroSelecionada();
+  if (!d || d.instalada || (estadoAtual && estadoAtual.baixando)) return;
+  const pergunta = instalado
+    ? "Trocar o " + estadoAtual.distro + " pelo " + d.nome + "?\n\n" +
+      "Baixa " + mb(d.bytes) + ". Os arquivos do Linux atual serão apagados " +
+      "quando o novo estiver pronto."
+    : "Baixar e instalar o " + d.nome + "?\n\nSão " + mb(d.bytes) +
+      " de download. Use Wi-Fi se puder.";
+  if (!confirm(pergunta)) return;
+  $("inst-erro").style.display = "none";
+  aguardandoId = d.id;
+  await KL.baixar({ distro: d.id });
+  atualizarEstado();
+}
+$("btn-instalar").addEventListener("click", instalarSelecionada);
+$("btn-cancelar").addEventListener("click", async () => {
+  aguardandoId = null;
+  await KL.cancelarDownload();
+});
+$("btn-voltar").addEventListener("click", () => {
+  modoTroca = false;
+  mostrarDesktop();
+});
+
+function fecharTodasJanelas() {
+  for (const id of Object.keys(janelas)) { janelas[id].remove(); delete janelas[id]; }
+  termRodando = false;
+  term = null;
+  atualizarBarra();
+}
+
+/* ---------- area de trabalho ---------- */
+const APPS = [
+  { id:"navegador",   nome:"Navegador",   emoji:"🌐", grupo:"Internet",   desc:"Sites dentro do Kevin Linux" },
+  { id:"terminal",    nome:"Terminal",    emoji:"💻", grupo:"Sistema",    desc:"Comandos do Linux de verdade" },
+  { id:"arquivos",    nome:"Arquivos",    emoji:"📁", grupo:"Sistema",    desc:"A pasta /root do Linux" },
+  { id:"pacotes",     nome:"Pacotes",     emoji:"📦", grupo:"Sistema",    desc:"Instalar programas (nmap, python…)" },
+  { id:"monitor",     nome:"Monitor",     emoji:"📊", grupo:"Sistema",    desc:"Processador, memória e bateria" },
+  { id:"relogio",     nome:"Relógio",     emoji:"🕐", grupo:"Sistema",    desc:"Hora e data" },
+  { id:"notas",       nome:"Notas",       emoji:"🗒️", grupo:"Escritório", desc:"Anotações salvas no aparelho" },
+  { id:"editor",      nome:"Editor",      emoji:"📝", grupo:"Escritório", desc:"Escrever e salvar no Linux" },
+  { id:"calculadora", nome:"Calculadora", emoji:"🧮", grupo:"Escritório", desc:"Contas rápidas" },
+  { id:"calendario",  nome:"Calendário",  emoji:"📅", grupo:"Escritório", desc:"O mês, com hoje marcado" },
+  { id:"desenho",     nome:"Desenho",     emoji:"🎨", grupo:"Diversão",   desc:"Desenhar com o dedo" },
+  { id:"musica",      nome:"Música",      emoji:"🎹", grupo:"Diversão",   desc:"Piano simples" },
+  { id:"documentos",  nome:"Documentos",  emoji:"📄", grupo:"Escritório", desc:"Editor rico estilo Writer" },
+  { id:"planilha",    nome:"Planilha",    emoji:"📊", grupo:"Escritório", desc:"Células e soma estilo Calc" },
+  { id:"apresentacao",nome:"Apresentação",emoji:"📽️", grupo:"Escritório", desc:"Slides estilo Impress" },
+  { id:"pdf",         nome:"Leitor PDF",  emoji:"📕", grupo:"Escritório", desc:"Abrir PDF do aparelho" },
+  { id:"imagens",     nome:"Imagens",     emoji:"🖼️", grupo:"Gráficos",   desc:"Ver imagem com zoom" },
+  { id:"foto",        nome:"Editor Foto", emoji:"📷", grupo:"Gráficos",   desc:"Girar, cortar e filtro" },
+  { id:"audio",       nome:"Tocador",     emoji:"🎵", grupo:"Multimídia", desc:"Ouvir música e áudio" },
+  { id:"gravador",    nome:"Gravador",    emoji:"🎙️", grupo:"Multimídia", desc:"Gravar sua voz" },
+  { id:"scripts",     nome:"Central de Scripts", emoji:"🧰", grupo:"Sistema", desc:"Scripts de um toque" },
+  { id:"configuracoes",nome:"Configurações",emoji:"⚙️", grupo:"Sistema",   desc:"Papel de parede, tema e fonte" },
+  { id:"campominado", nome:"Campo Minado",emoji:"💣", grupo:"Jogos",      desc:"O clássico das minas" },
+  { id:"ferramentas", nome:"Ferramentas do aparelho", emoji:"🧭", grupo:"Sistema", desc:"Câmera, lanterna, GPS, sensores, Wi-Fi" },
+  { id:"loja",        nome:"Loja de Programas", emoji:"🛍️", grupo:"Sistema", desc:"Instalar programas de um toque" },
+  { id:"backup",      nome:"Backup",      emoji:"💾", grupo:"Sistema",    desc:"Exportar e importar seus arquivos" },
+  { id:"cobrinha",    nome:"Cobrinha",    emoji:"🐍", grupo:"Jogos",      desc:"O clássico da cobrinha" },
+  { id:"ajuda",       nome:"Ajuda",       emoji:"❓", grupo:"Ajuda",      desc:"Como usar, trocar e apagar" },
+];
+const ICONES_DESKTOP = ["navegador", "terminal", "arquivos", "pacotes", "notas", "ajuda"];
+let zTopo = 10;
+const janelas = {}; // id -> elemento
+
+async function abrirTrocaDeLinux() {
+  fecharMenu();
+  if (!(await confirmarAdmin("trocar de Linux"))) return;
+  await pararTerminal();
+  modoTroca = true;
+  selecionada = estadoAtual ? estadoAtual.distroId : "alpine";
+  $("desktop").style.display = "none";
+  $("tela-inicial").style.display = "flex";
+  atualizarEstado();
+}
+
+function mostrarDesktop() {
+  $("tela-inicial").style.display = "none";
+  $("desktop").style.display = "block";
+  if (estadoAtual && estadoAtual.distro) {
+    $("topo-nome").textContent = "🐧 Kevin Linux · " + estadoAtual.distro;
+    $("menu-nome").textContent = "Kevin Linux · " + estadoAtual.distro;
+  }
+  montarMenu();
+  aplicarConfig();
+  verificarLogin();
+  if (!$("icones").children.length) {
+    for (const app of APPS.filter(a => ICONES_DESKTOP.includes(a.id))) {
+      const b = document.createElement("button");
+      b.className = "icone";
+      b.innerHTML = '<span class="emoji">' + app.emoji + '</span><span>' + app.nome + "</span>";
+      b.addEventListener("click", () => abrirApp(app.id));
+      $("icones").appendChild(b);
+    }
+  }
+  tickRelogio();
+}
+
+function tickRelogio() {
+  const agora = new Date();
+  const hh = String(agora.getHours()).padStart(2,"0");
+  const mm = String(agora.getMinutes()).padStart(2,"0");
+  $("topo-relogio").textContent = hh + ":" + mm;
+  $("barra-hora").textContent = hh + ":" + mm;
+  $("barra-data").textContent = agora.toLocaleDateString("pt-BR",
+    { day:"2-digit", month:"2-digit", year:"numeric" });
+  $("hora-grande").textContent = hh + ":" + mm;
+  $("data-grande").textContent = agora.toLocaleDateString("pt-BR",
+    { weekday:"long", day:"numeric", month:"long" });
+}
+setInterval(tickRelogio, 10000);
+
+function atualizarBarra() {
+  const barra = $("tarefas-abertas");
+  barra.innerHTML = "";
+  for (const app of APPS) {
+    if (!janelas[app.id]) continue;
+    const b = document.createElement("button");
+    b.textContent = app.emoji + " " + app.nome;
+    if (janelas[app.id].style.display !== "none") b.className = "ativo";
+    b.addEventListener("click", () => {
+      if (janelas[app.id].style.display !== "none") {
+        janelas[app.id].style.display = "none"; atualizarBarra();
+      } else abrirApp(app.id);
+    });
+    barra.appendChild(b);
+  }
+}
+
+/* ---------- menu iniciar (tipo Mint/Windows) ---------- */
+function fecharMenu() {
+  $("menu-iniciar").classList.remove("aberto");
+  $("btn-menu").classList.remove("aberto");
+}
+function montarMenu() {
+  const lista = $("menu-lista");
+  lista.innerHTML = "";
+  const grupos = ["Internet", "Sistema", "Escritório", "Gráficos", "Multimídia", "Diversão", "Jogos", "Ajuda"];
+  for (const grupo of grupos) {
+    const cab = document.createElement("div");
+    cab.className = "menu-grupo";
+    cab.textContent = grupo;
+    cab.dataset.grupo = grupo;
+    lista.appendChild(cab);
+    for (const app of APPS.filter(a => a.grupo === grupo)) {
+      const b = document.createElement("button");
+      b.className = "menu-item";
+      b.dataset.grupo = grupo;
+      b.dataset.busca = (app.nome + " " + app.desc).toLowerCase();
+      b.innerHTML = '<span class="emoji">' + app.emoji + '</span><span class="info">' +
+        app.nome + "<small>" + app.desc + "</small></span>";
+      b.addEventListener("click", () => { fecharMenu(); abrirApp(app.id); });
+      lista.appendChild(b);
+    }
+    if (grupo === "Sistema") {
+      const b = document.createElement("button");
+      b.className = "menu-item";
+      b.dataset.grupo = grupo;
+      b.dataset.busca = "trocar de linux distribuicao ubuntu debian alpine arch void";
+      b.innerHTML = '<span class="emoji">🔀</span><span class="info">Trocar de Linux' +
+        "<small>Escolher outra distribuição</small></span>";
+      b.addEventListener("click", () => { fecharMenu(); abrirTrocaDeLinux(); });
+      lista.appendChild(b);
+    }
+  }
+  const cab = document.createElement("div");
+  cab.className = "menu-grupo";
+  cab.textContent = "Sair";
+  cab.dataset.grupo = "Sair";
+  lista.appendChild(cab);
+  const parar = document.createElement("button");
+  parar.className = "menu-item parar";
+  parar.dataset.grupo = "Sair";
+  parar.dataset.busca = "desligar parar sair fechar";
+  parar.innerHTML = '<span class="emoji">⏹️</span><span class="info">Desligar / Parar' +
+    "<small>Para o terminal e fecha os programas</small></span>";
+  parar.addEventListener("click", async () => {
+    fecharMenu();
+    if (!confirm("Parar o Linux e fechar os programas abertos?")) return;
+    await pararTerminal();
+    fecharTodasJanelas();
+    alert("Linux parado. Toque em Menu e abra o Terminal para ligar de novo.");
+  });
+  lista.appendChild(parar);
+}
+$("btn-menu").addEventListener("click", ev => {
+  ev.stopPropagation();
+  const menu = $("menu-iniciar");
+  const abrir = !menu.classList.contains("aberto");
+  menu.classList.toggle("aberto", abrir);
+  $("btn-menu").classList.toggle("aberto", abrir);
+  if (abrir) { $("menu-busca").value = ""; filtrarMenu(""); }
+});
+$("menu-iniciar").addEventListener("click", ev => ev.stopPropagation());
+document.addEventListener("click", ev => {
+  if (!$("menu-iniciar").contains(ev.target)) fecharMenu();
+});
+function filtrarMenu(texto) {
+  const t = texto.trim().toLowerCase();
+  let algum = false;
+  const gruposVistos = {};
+  document.querySelectorAll("#menu-lista .menu-item").forEach(item => {
+    const mostra = !t || item.dataset.busca.includes(t);
+    item.style.display = mostra ? "flex" : "none";
+    if (mostra) { algum = true; gruposVistos[item.dataset.grupo] = true; }
+  });
+  document.querySelectorAll("#menu-lista .menu-grupo").forEach(cab => {
+    cab.style.display = gruposVistos[cab.dataset.grupo] ? "block" : "none";
+  });
+  $("menu-vazio").style.display = algum ? "none" : "block";
+}
+$("menu-busca").addEventListener("input", ev => filtrarMenu(ev.target.value));
+
+function abrirApp(id) {
+  if (id === "navegador") { abrirNavegadorNativo(); return; }
+  const app = APPS.find(a => a.id === id);
+  let jan = janelas[id];
+  if (jan) {
+    jan.style.display = "flex";
+    jan.style.zIndex = ++zTopo;
+    atualizarBarra();
+    if (id === "terminal") { focarTecladoTerminal(); setTimeout(ajustarTerminal, 60); }
+    if (id === "arquivos") listarArquivos(pastaAtual);
+    return;
+  }
+  jan = document.createElement("div");
+  jan.className = "janela";
+  const grande = (id === "terminal" || id === "navegador");
+  const larg = Math.min(window.innerWidth - 16, grande ? 720 : 520);
+  const alt = Math.min(window.innerHeight - 140, grande ? 600 : 500);
+  jan.style.width = larg + "px";
+  jan.style.height = alt + "px";
+  jan.style.left = Math.max(8, (window.innerWidth - larg) / 2) + "px";
+  jan.style.top = Math.max(46, (window.innerHeight - 64 - alt) / 2) + "px";
+  jan.style.zIndex = ++zTopo;
+  jan.innerHTML =
+    '<div class="titulo"><span>' + app.emoji + '</span><span class="nome">' + app.nome + '</span>' +
+    '<button class="min" title="Minimizar">–</button>' +
+    '<button class="max" title="Tela cheia">▢</button>' +
+    '<button class="fechar" title="Fechar">✕</button></div>' +
+    '<div class="corpo"></div>';
+  $("janelas").appendChild(jan);
+  janelas[id] = jan;
+
+  jan.addEventListener("pointerdown", () => { jan.style.zIndex = ++zTopo; });
+  jan.querySelector(".fechar").addEventListener("click", () => {
+    jan.remove(); delete janelas[id]; atualizarBarra();
+    if (id === "terminal") pararTerminal();
+  });
+  jan.querySelector(".min").addEventListener("click", () => {
+    jan.style.display = "none"; atualizarBarra();
+  });
+  let maximizada = false, salvo = null;
+  jan.querySelector(".max").addEventListener("click", () => {
+    if (!maximizada) {
+      salvo = { l:jan.style.left, t:jan.style.top, w:jan.style.width, h:jan.style.height };
+      jan.style.left = "4px"; jan.style.top = "42px";
+      jan.style.width = (window.innerWidth - 8) + "px";
+      jan.style.height = (window.innerHeight - 106) + "px";
+    } else if (salvo) {
+      jan.style.left = salvo.l; jan.style.top = salvo.t;
+      jan.style.width = salvo.w; jan.style.height = salvo.h;
+    }
+    maximizada = !maximizada;
+    if (id === "terminal") setTimeout(ajustarTerminal, 60);
+  });
+  // arrastar pela barra de titulo
+  const titulo = jan.querySelector(".titulo");
+  titulo.addEventListener("pointerdown", ev => {
+    if (ev.target.tagName === "BUTTON" || maximizada) return;
+    const dx = ev.clientX - jan.offsetLeft, dy = ev.clientY - jan.offsetTop;
+    function mover(e) {
+      jan.style.left = Math.min(window.innerWidth - 70, Math.max(-jan.offsetWidth + 90, e.clientX - dx)) + "px";
+      jan.style.top = Math.min(window.innerHeight - 110, Math.max(40, e.clientY - dy)) + "px";
+    }
+    function soltar() {
+      window.removeEventListener("pointermove", mover);
+      window.removeEventListener("pointerup", soltar);
+    }
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+  });
+
+  const corpo = jan.querySelector(".corpo");
+  if (id === "terminal") montarTerminal(corpo);
+  else if (id === "arquivos") montarArquivos(corpo);
+  else if (id === "notas") montarNotas(corpo);
+  else if (id === "editor") montarEditor(corpo);
+  else if (id === "pacotes") montarPacotes(corpo);
+  else if (id === "calculadora") montarCalculadora(corpo);
+  else if (id === "desenho") montarDesenho(corpo);
+  else if (id === "musica") montarMusica(corpo);
+  else if (id === "calendario") montarCalendario(corpo);
+  else if (id === "monitor") montarMonitor(corpo);
+  else if (id === "relogio") montarRelogio(corpo);
+  else if (id === "documentos") montarDocumentos(corpo);
+  else if (id === "planilha") montarPlanilha(corpo);
+  else if (id === "apresentacao") montarApresentacao(corpo);
+  else if (id === "pdf") montarPdf(corpo);
+  else if (id === "imagens") montarImagens(corpo);
+  else if (id === "foto") montarFoto(corpo);
+  else if (id === "audio") montarAudio(corpo);
+  else if (id === "gravador") montarGravador(corpo);
+  else if (id === "scripts") montarScripts(corpo);
+  else if (id === "configuracoes") montarConfiguracoes(corpo);
+  else if (id === "campominado") montarCampoMinado(corpo);
+  else if (id === "ferramentas") montarFerramentas(corpo);
+  else if (id === "loja") montarLoja(corpo);
+  else if (id === "backup") montarBackup(corpo);
+  else if (id === "cobrinha") montarCobrinha(corpo);
+  else if (id === "ajuda") montarAjuda(corpo);
+  atualizarBarra();
+}
+
+/* ---------- terminal de verdade (xterm.js + proot) ---------- */
+let term = null, termRodando = false, ctrlLigado = false;
+
+function focarTecladoTerminal() {
+  if (!term) return;
+  const ta = document.querySelector("#term-wrap .xterm-helper-textarea");
+  if (ta) {
+    ta.setAttribute("autocapitalize", "off");
+    ta.setAttribute("autocomplete", "off");
+    ta.setAttribute("autocorrect", "off");
+    ta.setAttribute("spellcheck", "false");
+    // Se o campo ja esta focado mas o teclado foi fechado (botao voltar),
+    // focar de novo nao reabre o teclado no Android: desfoca e foca.
+    if (document.activeElement === ta) ta.blur();
+    try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+  }
+  try { term.focus(); } catch (e) {}
+}
+
+function montarTerminal(corpo) {
+  corpo.classList.add("sem-pad");
+  const rotulos = { "Ctrl+C":"⏹ Ctrl+C parar", "Teclado":"⌨ Teclado" };
+  corpo.innerHTML =
+    '<div id="term-wrap"></div>' +
+    '<div id="teclas">' +
+    ["Ctrl+C","Teclado","Esc","Tab","Ctrl","↑","↓","←","→","|","-","/","~"].map(t =>
+      '<button data-t="' + t + '"' + (t === "Ctrl+C" ? ' class="parar"' : "") + ">" +
+      (rotulos[t] || t) + "</button>").join("") +
+    "</div>";
+  term = new Terminal({
+    cursorBlink: true, fontSize: (lerConfig().fonte || 14), scrollback: 3000,
+    theme: { background:"#000000", foreground:"#e8eefc", cursor:"#22c55e" }
+  });
+  const wrap = corpo.querySelector("#term-wrap");
+  term.open(wrap);
+  term.onData(dados => enviarTerminal(dados));
+  // Toque (sem arrastar) no terminal abre o teclado, mesmo com programa
+  // rodando (ex.: servidor). Arrastar continua rolando a tela.
+  let toqueX = 0, toqueY = 0, toqueT = 0;
+  wrap.addEventListener("pointerdown", ev => {
+    toqueX = ev.clientX; toqueY = ev.clientY; toqueT = Date.now();
+  });
+  wrap.addEventListener("pointerup", ev => {
+    if (Math.abs(ev.clientX - toqueX) < 12 && Math.abs(ev.clientY - toqueY) < 12 &&
+        Date.now() - toqueT < 600) focarTecladoTerminal();
+  });
+  corpo.querySelectorAll("#teclas button").forEach(b => {
+    // pointerdown + preventDefault: a tecla nao rouba o foco, entao o
+    // teclado continua aberto ao usar Esc/Tab/Ctrl/setas/Ctrl+C.
+    b.addEventListener("pointerdown", ev => {
+      ev.preventDefault();
+      const t = b.dataset.t;
+      if (t === "Teclado") { focarTecladoTerminal(); return; }
+      if (t === "Ctrl") {
+        ctrlLigado = !ctrlLigado;
+        b.classList.toggle("ligado", ctrlLigado);
+        focarTecladoTerminal();
+        return;
+      }
+      const mapa = { "Esc":"\x1b", "Tab":"\t", "↑":"\x1b[A", "↓":"\x1b[B",
+                     "←":"\x1b[D", "→":"\x1b[C", "Ctrl+C":"\x03" };
+      enviarTerminal(mapa[t] || t);
+      focarTecladoTerminal();
+    });
+  });
+  setTimeout(async () => {
+    ajustarTerminal();
+    await iniciarTerminal();
+    focarTecladoTerminal();
+  }, 80);
+}
+
+function ajustarTerminal() {
+  if (!term || !janelas.terminal) return;
+  const wrap = janelas.terminal.querySelector("#term-wrap");
+  if (!wrap || wrap.clientWidth < 60) return;
+  const cols = Math.max(20, Math.floor(wrap.clientWidth / 8.4));
+  const rows = Math.max(6, Math.floor(wrap.clientHeight / 17));
+  try { term.resize(cols, rows); } catch (e) {}
+  if (termRodando) KL.redimensionar({ cols, rows });
+}
+
+async function iniciarTerminal() {
+  if (termRodando) return;
+  try {
+    await KL.iniciarTerminal({ cols: term.cols, rows: term.rows });
+    termRodando = true;
+  } catch (e) {
+    term.writeln("\r\n⚠️ " + (e && e.message ? e.message : "Nao consegui abrir o terminal."));
+  }
+}
+
+function enviarTerminal(dados) {
+  if (!termRodando) return;
+  if (ctrlLigado && dados.length === 1) {
+    const c = dados.toUpperCase().charCodeAt(0);
+    if (c >= 64 && c <= 95) dados = String.fromCharCode(c - 64);
+    ctrlLigado = false;
+    const b = document.querySelector('#teclas button[data-t="Ctrl"]');
+    if (b) b.classList.remove("ligado");
+  }
+  KL.escrever({ dados: b64encode(dados) });
+}
+
+async function pararTerminal() {
+  termRodando = false;
+  try { await KL.pararTerminal(); } catch (e) {}
+  term = null;
+}
+
+function comandoNoTerminal(comando) {
+  abrirApp("terminal");
+  setTimeout(async () => {
+    if (!termRodando) await iniciarTerminal();
+    setTimeout(() => enviarTerminal(comando + "\n"), 450);
+  }, 250);
+}
+
+/* ---------- arquivos (/root do Linux) ---------- */
+let pastaAtual = "";
+function montarArquivos(corpo) {
+  corpo.innerHTML =
+    '<div class="linha-botoes"><button id="arq-voltar">⬅ Voltar</button>' +
+    '<button id="arq-novo">📄 Novo arquivo</button>' +
+    '<button id="arq-atualizar">🔄 Atualizar</button></div>' +
+    '<p class="miudo" id="arq-caminho"></p><div id="arq-lista"></div>';
+  corpo.querySelector("#arq-voltar").addEventListener("click", () => {
+    const partes = pastaAtual.split("/").filter(Boolean);
+    partes.pop();
+    listarArquivos(partes.join("/"));
+  });
+  corpo.querySelector("#arq-atualizar").addEventListener("click", () => listarArquivos(pastaAtual));
+  corpo.querySelector("#arq-novo").addEventListener("click", () => {
+    abrirEditor((pastaAtual ? pastaAtual + "/" : "") + "novo.txt", "");
+  });
+  listarArquivos(pastaAtual);
+}
+
+async function listarArquivos(caminho) {
+  pastaAtual = caminho || "";
+  const jan = janelas.arquivos;
+  if (!jan) return;
+  jan.querySelector("#arq-caminho").textContent =
+    "📁 /root" + (pastaAtual ? "/" + pastaAtual : "");
+  const lista = jan.querySelector("#arq-lista");
+  lista.innerHTML = '<p class="miudo">Lendo…</p>';
+  try {
+    const r = await KL.listar({ caminho: pastaAtual });
+    if (!r.itens.length) {
+      lista.innerHTML = '<p class="miudo">Pasta vazia. Crie um arquivo ou use o Terminal.</p>';
+      return;
+    }
+    lista.innerHTML = "";
+    for (const item of r.itens) {
+      const b = document.createElement("button");
+      b.className = "item-arquivo";
+      b.innerHTML = "<span>" + (item.pasta ? "📁" : "📄") + "</span><span>" +
+        item.nome.replace(/</g, "&lt;") + "</span>" +
+        (item.pasta ? "" : '<span class="tam">' + mb(item.tamanho) + "</span>");
+      b.addEventListener("click", async () => {
+        const alvo = (pastaAtual ? pastaAtual + "/" : "") + item.nome;
+        if (item.pasta) listarArquivos(alvo);
+        else {
+          try {
+            const arq = await KL.lerArquivo({ caminho: alvo });
+            abrirEditor(alvo, arq.texto);
+          } catch (e) {
+            alert(e && e.message ? e.message : "Nao consegui abrir esse arquivo.");
+          }
+        }
+      });
+      lista.appendChild(b);
+    }
+  } catch (e) {
+    lista.innerHTML = '<p class="miudo">⚠️ ' + (e && e.message ? e.message : "Erro ao listar.") + "</p>";
+  }
+}
+
+/* ---------- editor ---------- */
+let editorCaminho = "nota.txt";
+function montarEditor(corpo) {
+  corpo.classList.add("sem-pad");
+  corpo.style.padding = "12px";
+  corpo.innerHTML =
+    '<input class="campo" id="ed-nome" value="' + editorCaminho + '">' +
+    '<textarea class="editor" id="ed-texto" placeholder="Escreva aqui…"></textarea>' +
+    '<div class="linha-botoes" style="margin-top:10px">' +
+    '<button class="botao verde" id="ed-salvar">💾 Salvar no Linux</button>' +
+    '<span class="miudo" id="ed-status"></span></div>';
+  corpo.querySelector("#ed-salvar").addEventListener("click", async () => {
+    editorCaminho = corpo.querySelector("#ed-nome").value.trim() || "nota.txt";
+    try {
+      await KL.salvarArquivo({ caminho: editorCaminho,
+        texto: corpo.querySelector("#ed-texto").value });
+      corpo.querySelector("#ed-status").textContent =
+        "Salvo em /root/" + editorCaminho + " ✅";
+    } catch (e) {
+      corpo.querySelector("#ed-status").textContent =
+        "⚠️ " + (e && e.message ? e.message : "Nao consegui salvar.");
+    }
+  });
+}
+function abrirEditor(caminho, texto) {
+  editorCaminho = caminho;
+  abrirApp("editor");
+  setTimeout(() => {
+    const jan = janelas.editor;
+    if (!jan) return;
+    jan.querySelector("#ed-nome").value = caminho;
+    jan.querySelector("#ed-texto").value = texto;
+    jan.querySelector("#ed-status").textContent = "";
+  }, 60);
+}
+
+/* ---------- pacotes (gerenciador de verdade no terminal) ---------- */
+function montarPacotes(corpo) {
+  const ger = (estadoAtual && estadoAtual.gerenciador) || "apk";
+  const nomeDistro = (estadoAtual && estadoAtual.distro) || "Linux";
+  const comandos = {
+    apk:    { atualizar:"apk update",        instalar:p => "apk add " + p,        python:"python3", desenho:"neofetch" },
+    apt:    { atualizar:"apt update",        instalar:p => "apt install -y " + p, python:"python3", desenho:"neofetch" },
+    pacman: { atualizar:"pacman -Syu",       instalar:p => "pacman -S --noconfirm " + p, python:"python", desenho:"fastfetch" },
+    xbps:   { atualizar:"xbps-install -Su",  instalar:p => "xbps-install -Sy " + p, python:"python3", desenho:"neofetch" },
+  }[ger] || { atualizar:"apk update", instalar:p => "apk add " + p, python:"python3", desenho:"neofetch" };
+  const pacotes = [
+    ["Atualizar a lista", comandos.atualizar, "Primeiro passo antes de instalar qualquer coisa"],
+    ["nano", comandos.instalar("nano"), "Editor de texto fácil no terminal"],
+    [comandos.python, comandos.instalar(comandos.python), "Python completo"],
+    ["curl", comandos.instalar("curl"), "Baixar e testar sites pelo terminal"],
+    ["nmap", comandos.instalar("nmap"), "Ver aparelhos e portas da sua rede"],
+    ["htop", comandos.instalar("htop"), "Ver processos e memória ao vivo"],
+    ["git", comandos.instalar("git"), "Baixar projetos do GitHub"],
+    ["wget", comandos.instalar("wget"), "Baixar arquivos pelo terminal"],
+    ["vim", comandos.instalar("vim"), "O editor clássico do Linux"],
+    [comandos.desenho, comandos.instalar(comandos.desenho), "Mostra o sistema com desenho no terminal"],
+  ];
+  corpo.innerHTML =
+    "<p>Programas de verdade do <b>" + nomeDistro + "</b>, instalados com o <code>" + ger +
+    "</code>. Precisa de internet para baixar. Toque e acompanhe no Terminal.</p>" +
+    pacotes.map((p, i) =>
+      '<div class="pacote"><div class="info"><b>' + p[0] + "</b><span>" + p[2] +
+      '</span></div><button class="botao verde" data-i="' + i + '">Instalar</button></div>'
+    ).join("") +
+    '<p class="miudo">Quer outro programa? No Terminal rode <code>' + comandos.atualizar +
+    "</code> e depois instale pelo nome com o <code>" + ger + "</code>.</p>";
+  corpo.querySelectorAll("button[data-i]").forEach(b => {
+    b.addEventListener("click", () => comandoNoTerminal(pacotes[+b.dataset.i][1]));
+  });
+}
+
+/* ---------- relogio ---------- */
+function montarRelogio(corpo) {
+  corpo.innerHTML = '<div style="text-align:center;padding-top:16px">' +
+    '<div style="font-size:56px;font-weight:700" id="rel-hora">--:--:--</div>' +
+    '<p class="miudo" id="rel-data" style="text-transform:capitalize"></p></div>';
+  function tick() {
+    const el = corpo.querySelector("#rel-hora");
+    if (!el || !document.body.contains(el)) return;
+    const a = new Date();
+    el.textContent = a.toLocaleTimeString("pt-BR");
+    corpo.querySelector("#rel-data").textContent =
+      a.toLocaleDateString("pt-BR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+    setTimeout(tick, 1000);
+  }
+  tick();
+}
+
+
+/* ---------- navegador nativo (WebView dentro do app) ---------- */
+async function abrirNavegadorNativo() {
+  fecharMenu();
+  try {
+    await KL.abrirNavegador({});
+  } catch (e) {
+    alert("Não consegui abrir o navegador: " +
+      (e && e.message ? e.message : "erro desconhecido"));
+  }
+}
+
+/* ---------- notas (salvas no aparelho) ---------- */
+function montarNotas(corpo) {
+  corpo.classList.add("sem-pad");
+  corpo.style.padding = "12px";
+  corpo.innerHTML =
+    '<textarea class="editor" id="nota-texto" placeholder="Escreva sua nota…"></textarea>' +
+    '<p class="miudo" id="nota-status" style="margin:8px 0 0">Salva sozinha neste aparelho.</p>';
+  const area = corpo.querySelector("#nota-texto");
+  area.value = localStorage.getItem("kevin-linux-nota") || "";
+  area.addEventListener("input", () => {
+    localStorage.setItem("kevin-linux-nota", area.value);
+    corpo.querySelector("#nota-status").textContent = "Salvo ✅";
+  });
+}
+
+/* ---------- calculadora ---------- */
+function montarCalculadora(corpo) {
+  corpo.innerHTML = '<div class="calc-visor" id="calc-visor">0</div><div class="calc-grade">' +
+    ["C","⌫","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",",","="]
+    .map(t => '<button data-t="' + t + '" class="' +
+      (t === "=" ? "igual" : "÷×−+%".includes(t) ? "op" : "") + '">' + t + "</button>").join("") +
+    "</div>";
+  const visor = corpo.querySelector("#calc-visor");
+  let expr = "";
+  function mostrar() { visor.textContent = expr || "0"; }
+  corpo.querySelectorAll("button[data-t]").forEach(b => {
+    b.addEventListener("click", () => {
+      const t = b.dataset.t;
+      if (t === "C") expr = "";
+      else if (t === "⌫") expr = expr.slice(0, -1);
+      else if (t === "=") {
+        try {
+          const limpa = expr.replace(/×/g, "*").replace(/÷/g, "/")
+            .replace(/−/g, "-").replace(/,/g, ".").replace(/%/g, "/100");
+          if (!/^[0-9+\-*/.() ]+$/.test(limpa) || !limpa) throw new Error();
+          const r = Function('"use strict"; return (' + limpa + ")")();
+          expr = String(Math.round(r * 1e10) / 1e10).replace(".", ",");
+        } catch (e) { expr = ""; visor.textContent = "Erro"; return; }
+      } else expr += t;
+      mostrar();
+    });
+  });
+}
+
+/* ---------- desenho ---------- */
+function montarDesenho(corpo) {
+  corpo.classList.add("sem-pad");
+  corpo.style.padding = "12px";
+  const cores = ["#111827","#dc2626","#2563eb","#16a34a","#f59e0b","#9333ea","#ec4899","#ffffff"];
+  corpo.innerHTML =
+    '<div class="cores">' + cores.map((c, i) =>
+      '<button class="cor' + (i === 0 ? " ativa" : "") + '" data-cor="' + c +
+      '" style="background:' + c + '" title="' + (c === "#ffffff" ? "Borracha" : "Cor") +
+      '"></button>').join("") +
+    '<button class="botao" id="des-limpar">Limpar</button>' +
+    '<button class="botao verde" id="des-salvar">💾 Salvar</button></div>' +
+    '<canvas class="desenho" id="des-tela"></canvas>' +
+    '<p class="miudo" id="des-status" style="margin:8px 0 0">Desenhe com o dedo. ' +
+    'O branco é borracha.</p>';
+  const tela = corpo.querySelector("#des-tela");
+  let cor = cores[0], desenhando = false, ultimo = null;
+  function preparar() {
+    const r = tela.getBoundingClientRect();
+    if (r.width < 50) return;
+    const img = tela.width ? tela.toDataURL() : null;
+    tela.width = Math.round(r.width); tela.height = Math.round(r.height);
+    const ctx = tela.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, tela.width, tela.height);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (img) { const i = new Image(); i.onload = () => ctx.drawImage(i, 0, 0); i.src = img; }
+  }
+  setTimeout(preparar, 80);
+  function ponto(ev) {
+    const r = tela.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * tela.width / r.width,
+             y: (ev.clientY - r.top) * tela.height / r.height };
+  }
+  tela.addEventListener("pointerdown", ev => {
+    desenhando = true; ultimo = ponto(ev); tela.setPointerCapture(ev.pointerId);
+  });
+  tela.addEventListener("pointermove", ev => {
+    if (!desenhando) return;
+    const p = ponto(ev), ctx = tela.getContext("2d");
+    ctx.strokeStyle = cor; ctx.lineWidth = cor === "#ffffff" ? 26 : 5;
+    ctx.beginPath(); ctx.moveTo(ultimo.x, ultimo.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ultimo = p;
+  });
+  ["pointerup","pointercancel"].forEach(t =>
+    tela.addEventListener(t, () => { desenhando = false; }));
+  corpo.querySelectorAll("[data-cor]").forEach(b => {
+    b.addEventListener("click", () => {
+      cor = b.dataset.cor;
+      corpo.querySelectorAll("[data-cor]").forEach(x => x.classList.remove("ativa"));
+      b.classList.add("ativa");
+    });
+  });
+  corpo.querySelector("#des-limpar").addEventListener("click", () => {
+    const ctx = tela.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, tela.width, tela.height);
+  });
+  corpo.querySelector("#des-salvar").addEventListener("click", async () => {
+    const status = corpo.querySelector("#des-status");
+    try {
+      const nome = "desenho-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".svg";
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + tela.width +
+        '" height="' + tela.height + '"><image width="' + tela.width + '" height="' +
+        tela.height + '" href="' + tela.toDataURL("image/png") + '"/></svg>';
+      await KL.salvarArquivo({ caminho: nome, texto: svg });
+      status.textContent = "Salvo em /root/" + nome + " ✅ Veja em Arquivos.";
+    } catch (e) {
+      status.textContent = "⚠️ " + (e && e.message ? e.message : "Nao consegui salvar.");
+    }
+  });
+}
+
+/* ---------- musica (piano simples) ---------- */
+function montarMusica(corpo) {
+  const notas = [["Dó",261.63],["Ré",293.66],["Mi",329.63],["Fá",349.23],
+                 ["Sol",392.0],["Lá",440.0],["Si",493.88],["Dó",523.25]];
+  corpo.innerHTML =
+    "<p>Toque nas teclas para tocar. Sem internet.</p>" +
+    '<div class="piano">' + notas.map((n, i) =>
+      '<button data-i="' + i + '">' + n[0] + "</button>").join("") + "</div>" +
+    '<div class="linha-botoes" style="margin-top:14px">' +
+    '<button class="botao verde" id="mus-tocar">▶ Musiquinha</button></div>';
+  let audio = null;
+  function nota(freq, quando, dur) {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.25, quando);
+    g.gain.exponentialRampToValueAtTime(0.001, quando + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(quando); o.stop(quando + dur);
+  }
+  corpo.querySelectorAll("[data-i]").forEach(b => {
+    b.addEventListener("click", () => {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      nota(notas[+b.dataset.i][1], audio.currentTime, 0.7);
+    });
+  });
+  corpo.querySelector("#mus-tocar").addEventListener("click", () => {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    const seq = [0,0,4,4,5,5,4,3,3,2,2,1,1,0];
+    seq.forEach((n, i) => nota(notas[n][1], audio.currentTime + i * 0.42, 0.5));
+  });
+}
+
+/* ---------- calendario ---------- */
+function montarCalendario(corpo) {
+  let ref = new Date(); ref.setDate(1);
+  function desenhar() {
+    const ano = ref.getFullYear(), mes = ref.getMonth();
+    const hoje = new Date();
+    const primeiroDia = new Date(ano, mes, 1).getDay();
+    const dias = new Date(ano, mes + 1, 0).getDate();
+    let html = '<div class="linha-botoes" style="align-items:center">' +
+      '<button id="cal-antes">←</button><b style="flex:1;text-align:center;text-transform:capitalize">' +
+      ref.toLocaleDateString("pt-BR", { month:"long", year:"numeric" }) + "</b>" +
+      '<button id="cal-depois">→</button></div><div class="cal-grade">' +
+      ["D","S","T","Q","Q","S","S"].map(d => '<div class="cab">' + d + "</div>").join("");
+    for (let i = 0; i < primeiroDia; i++) html += '<div class="vazio"></div>';
+    for (let d = 1; d <= dias; d++) {
+      const ehHoje = d === hoje.getDate() && mes === hoje.getMonth() && ano === hoje.getFullYear();
+      html += '<div class="' + (ehHoje ? "hoje" : "") + '">' + d + "</div>";
+    }
+    corpo.innerHTML = html + "</div>";
+    corpo.querySelector("#cal-antes").addEventListener("click", () => {
+      ref.setMonth(ref.getMonth() - 1); desenhar();
+    });
+    corpo.querySelector("#cal-depois").addEventListener("click", () => {
+      ref.setMonth(ref.getMonth() + 1); desenhar();
+    });
+  }
+  desenhar();
+}
+
+/* ---------- monitor do sistema ---------- */
+function montarMonitor(corpo) {
+  corpo.innerHTML =
+    '<div class="medidor"><b>Processador <span id="mon-cpu-txt">medindo…</span></b>' +
+    '<div class="barra"><div id="mon-cpu"></div></div></div>' +
+    '<div class="medidor"><b>Memória <span id="mon-mem-txt">…</span></b>' +
+    '<div class="barra"><div id="mon-mem"></div></div></div>' +
+    '<div class="medidor"><b>Espaço livre <span id="mon-disco-txt">…</span></b>' +
+    '<div class="barra"><div id="mon-disco"></div></div></div>' +
+    '<div class="medidor"><b>Bateria <span id="mon-bat-txt">…</span></b>' +
+    '<div class="barra"><div id="mon-bat"></div></div></div>' +
+    '<p class="miudo" id="mon-extra"></p>' +
+    '<p class="miudo">Para ver os processos do Linux, instale o htop em Pacotes ' +
+    'e rode <code>htop</code> no Terminal.</p>';
+  let anterior = null;
+  async function atualizar() {
+    if (!document.body.contains(corpo)) return;
+    try {
+      const m = await KL.monitor();
+      if (anterior && m.cpuTotal > anterior.cpuTotal) {
+        const uso = Math.round(100 * (1 -
+          (m.cpuIdle - anterior.cpuIdle) / (m.cpuTotal - anterior.cpuTotal)));
+        corpo.querySelector("#mon-cpu").style.width = uso + "%";
+        corpo.querySelector("#mon-cpu-txt").textContent = uso + "% · " + m.nucleos + " núcleos";
+      }
+      anterior = m;
+      const memUso = m.memTotal ? Math.round(100 * (m.memTotal - m.memLivre) / m.memTotal) : 0;
+      corpo.querySelector("#mon-mem").style.width = memUso + "%";
+      corpo.querySelector("#mon-mem-txt").textContent =
+        mb(m.memTotal - m.memLivre) + " de " + mb(m.memTotal) + " (" + memUso + "%)";
+      const discoUso = m.discoTotal ?
+        Math.round(100 * (m.discoTotal - m.discoLivre) / m.discoTotal) : 0;
+      corpo.querySelector("#mon-disco").style.width = discoUso + "%";
+      corpo.querySelector("#mon-disco-txt").textContent =
+        mb(m.discoLivre) + " livres de " + mb(m.discoTotal);
+      if (m.bateria >= 0) {
+        corpo.querySelector("#mon-bat").style.width = m.bateria + "%";
+        corpo.querySelector("#mon-bat-txt").textContent =
+          m.bateria + "%" + (m.carregando ? " · carregando 🔌" : "");
+      }
+      corpo.querySelector("#mon-extra").textContent =
+        "Aparelho ligado há " + Math.floor(m.ligadoMin / 60) + "h" +
+        String(m.ligadoMin % 60).padStart(2, "0") + " · Linux atual: " +
+        ((estadoAtual && estadoAtual.distro) || "—");
+    } catch (e) {
+      corpo.querySelector("#mon-extra").textContent =
+        "⚠️ " + (e && e.message ? e.message : "Nao consegui medir agora.");
+    }
+    setTimeout(atualizar, 2000);
+  }
+  atualizar();
+}
+
+
+/* ---------- configuracoes (papel de parede, tema, fonte) ---------- */
+function lerConfig() {
+  try { return JSON.parse(localStorage.getItem("kevin-linux-config") || "{}"); }
+  catch (e) { return {}; }
+}
+function salvarConfig(c) { localStorage.setItem("kevin-linux-config", JSON.stringify(c)); }
+const PAPEIS = {
+  azul:  "linear-gradient(160deg,#0e2145,#0b1220 55%,#0d2b26)",
+  verde: "linear-gradient(160deg,#14532d,#0b1220 60%,#052e16)",
+  roxo:  "linear-gradient(160deg,#3b0764,#0b1220 60%,#1e1b4b)",
+  noite: "linear-gradient(160deg,#111827,#000000 70%)",
+  claro: "linear-gradient(160deg,#bae6fd,#e0f2fe 60%,#bbf7d0)",
+  "pôr do sol": "linear-gradient(160deg,#7c2d12,#0b1220 60%,#831843)",
+  oceano: "linear-gradient(160deg,#164e63,#082f49 60%,#0b1220)",
+  floresta: "linear-gradient(160deg,#166534,#052e16 60%,#0b1220)",
+  grafite: "linear-gradient(160deg,#374151,#111827 65%)",
+  rosa: "linear-gradient(160deg,#831843,#0b1220 60%,#4a044e)",
+  dourado: "linear-gradient(160deg,#713f12,#0b1220 60%,#422006)",
+};
+function aplicarConfig() {
+  const c = lerConfig();
+  const desk = $("desktop");
+  if (desk && PAPEIS[c.papel]) desk.style.background = PAPEIS[c.papel];
+  document.body.classList.toggle("tema-claro", c.tema === "claro");
+  document.body.classList.toggle("tema-verde", c.tema === "verde");
+  document.body.classList.toggle("tema-roxo", c.tema === "roxo");
+  if (term && c.fonte) { try { term.options.fontSize = c.fonte; ajustarTerminal(); } catch (e) {} }
+}
+function montarConfiguracoes(corpo) {
+  const c = lerConfig();
+  corpo.innerHTML =
+    "<h3 style='margin-top:0'>🖼️ Papel de parede</h3>" +
+    '<div class="linha-botoes">' +
+    Object.keys(PAPEIS).map(p =>
+      '<button data-papel="' + p + '">' + p + "</button>").join("") + "</div>" +
+    "<h3>🎨 Tema</h3>" +
+    '<div class="linha-botoes"><button data-tema="escuro">🌙 Escuro</button>' +
+    '<button data-tema="claro">☀️ Claro</button>' +
+    '<button data-tema="verde">🟢 Verde</button>' +
+    '<button data-tema="roxo">🟣 Roxo</button></div>' +
+    "<h3>🔤 Fonte do terminal</h3>" +
+    '<div class="linha-botoes"><button data-fonte="12">Pequena</button>' +
+    '<button data-fonte="14">Normal</button><button data-fonte="17">Grande</button></div>' +
+    '<p class="miudo" id="cfg-status">Tema atual: ' + (c.tema || "escuro") +
+    " · papel: " + (c.papel || "azul") + " · fonte: " + (c.fonte || 14) + "</p>";
+  function atualizarStatus() {
+    const n = lerConfig();
+    corpo.querySelector("#cfg-status").textContent =
+      "Tema atual: " + (n.tema || "escuro") + " · papel: " + (n.papel || "azul") +
+      " · fonte: " + (n.fonte || 14) + " ✅ salvo";
+  }
+  corpo.querySelectorAll("[data-papel]").forEach(b => b.addEventListener("click", () => {
+    const n = lerConfig(); n.papel = b.dataset.papel; salvarConfig(n); aplicarConfig(); atualizarStatus();
+  }));
+  corpo.querySelectorAll("[data-tema]").forEach(b => b.addEventListener("click", () => {
+    const n = lerConfig(); n.tema = b.dataset.tema; salvarConfig(n); aplicarConfig(); atualizarStatus();
+  }));
+  corpo.querySelectorAll("[data-fonte]").forEach(b => b.addEventListener("click", () => {
+    const n = lerConfig(); n.fonte = +b.dataset.fonte; salvarConfig(n); aplicarConfig(); atualizarStatus();
+  }));
+  const login = lerLogin();
+  const secao = document.createElement("div");
+  secao.innerHTML =
+    "<h3>🔐 Login e senha</h3>" +
+    '<p class="miudo">' + (login && login.ativo
+      ? "Login ligado para o usuário <b>" + escaparHtml(login.usuario) + "</b>. " +
+        "Trocar de Linux, apagar e scripts de sistema pedem a senha."
+      : login
+        ? "Login desligado. Você pode ligar de novo quando quiser."
+        : "Sem login ainda. Crie um usuário e senha, igual sistema normal.") +
+    " A senha fica só como hash neste aparelho; é trava do aplicativo, " +
+    "não criptografia do Android.</p>" +
+    '<div class="linha-botoes">' +
+    (login && login.ativo
+      ? '<button id="cfg-trocar-senha">Trocar a senha</button>' +
+        '<button id="cfg-desligar-login">Desligar o login</button>'
+      : '<button class="botao verde" id="cfg-criar-login">' +
+        (login ? "Ligar o login" : "Criar login") + "</button>") +
+    "</div><p class=\"miudo\" id=\"cfg-login-status\"></p>";
+  corpo.appendChild(secao);
+  const st = secao.querySelector("#cfg-login-status");
+  const btnCriar = secao.querySelector("#cfg-criar-login");
+  if (btnCriar) btnCriar.addEventListener("click", () => mostrarTelaLogin("criar"));
+  const btnDesligar = secao.querySelector("#cfg-desligar-login");
+  if (btnDesligar) btnDesligar.addEventListener("click", async () => {
+    if (!(await confirmarAdmin("desligar o login", true))) return;
+    const l = lerLogin(); l.ativo = false; salvarLogin(l);
+    st.textContent = "Login desligado ✅ Feche e abra as Configurações para ver.";
+  });
+  const btnTrocar = secao.querySelector("#cfg-trocar-senha");
+  if (btnTrocar) btnTrocar.addEventListener("click", async () => {
+    if (!(await confirmarAdmin("trocar a senha", true))) return;
+    const nova = prompt("Digite a nova senha (mínimo 4 caracteres):");
+    if (nova === null) return;
+    if (nova.length < 4) { st.textContent = "⚠️ Senha curta demais."; return; }
+    const outra = prompt("Repita a nova senha:");
+    if (outra !== nova) { st.textContent = "⚠️ As senhas não bateram."; return; }
+    const l = lerLogin();
+    l.sal = novoSal();
+    l.hash = await hashSenha(l.sal, nova);
+    salvarLogin(l);
+    st.textContent = "Senha trocada ✅";
+  });
+}
+
+/* ---------- documentos (editor rico leve, estilo Writer) ---------- */
+function montarDocumentos(corpo) {
+  corpo.classList.add("sem-pad");
+  corpo.style.padding = "12px";
+  corpo.innerHTML =
+    '<div class="linha-botoes barra-ferramentas">' +
+    '<button data-cmd="bold"><b>N</b></button><button data-cmd="italic"><i>I</i></button>' +
+    '<button data-cmd="underline"><u>S</u></button>' +
+    '<button data-cmd="titulo">Título</button>' +
+    '<button data-cmd="insertUnorderedList">• Lista</button>' +
+    '<button data-cmd="insertOrderedList">1. Lista</button>' +
+    '<button class="botao verde" id="doc-salvar">💾 Salvar</button></div>' +
+    '<div id="doc-pagina" contenteditable="true" class="pagina"></div>' +
+    '<p class="miudo" id="doc-status" style="margin:8px 0 0">Salva sozinho neste aparelho. ' +
+    "Salvar grava em /root/documento.html</p>";
+  const pagina = corpo.querySelector("#doc-pagina");
+  pagina.innerHTML = localStorage.getItem("kevin-linux-documento") ||
+    "<h2>Documento sem título</h2><p>Escreva aqui, como no Writer do live CD.</p>";
+  pagina.addEventListener("input", () => {
+    localStorage.setItem("kevin-linux-documento", pagina.innerHTML);
+    corpo.querySelector("#doc-status").textContent = "Salvo neste aparelho ✅";
+  });
+  corpo.querySelectorAll("[data-cmd]").forEach(b => b.addEventListener("click", () => {
+    pagina.focus();
+    if (b.dataset.cmd === "titulo") document.execCommand("formatBlock", false, "h2");
+    else document.execCommand(b.dataset.cmd, false, null);
+    localStorage.setItem("kevin-linux-documento", pagina.innerHTML);
+  }));
+  corpo.querySelector("#doc-salvar").addEventListener("click", async () => {
+    const status = corpo.querySelector("#doc-status");
+    try {
+      const html = "<!DOCTYPE html><html lang=\"pt-BR\"><meta charset=\"utf-8\">" +
+        "<body>" + pagina.innerHTML + "</body></html>";
+      await KL.salvarArquivo({ caminho: "documento.html", texto: html });
+      status.textContent = "Salvo em /root/documento.html ✅ Veja em Arquivos.";
+    } catch (e) {
+      status.textContent = "⚠️ " + (e && e.message ? e.message : "Nao consegui salvar.");
+    }
+  });
+}
+
+/* ---------- planilha simples (estilo Calc) ---------- */
+function montarPlanilha(corpo) {
+  const COLS = 6, LINHAS = 12;
+  let dados = [];
+  try { dados = JSON.parse(localStorage.getItem("kevin-linux-planilha") || "[]"); } catch (e) {}
+  corpo.innerHTML =
+    '<div class="linha-botoes"><button class="botao verde" id="pla-salvar">💾 Salvar CSV</button>' +
+    '<button id="pla-limpar">Limpar</button></div>' +
+    '<p class="miudo">Digite números ou fórmula: <code>=SOMA(A1:A5)</code> ou <code>=A1+B2</code></p>' +
+    '<div class="planilha-wrap"><table class="planilha"><thead><tr><th></th>' +
+    "ABCDEF".split("").map(l => "<th>" + l + "</th>").join("") + "</tr></thead><tbody>" +
+    Array.from({ length: LINHAS }, (_, l) =>
+      "<tr><th>" + (l + 1) + "</th>" +
+      Array.from({ length: COLS }, (_, c) =>
+        '<td><input data-l="' + l + '" data-c="' + c + '" value="' +
+        String((dados[l] && dados[l][c]) || "").replace(/"/g, "&quot;") + '"></td>').join("") +
+      "</tr>").join("") +
+    '</tbody></table></div><p class="miudo" id="pla-status"></p>';
+  const inputs = [...corpo.querySelectorAll("input[data-l]")];
+  function grade() {
+    const g = Array.from({ length: LINHAS }, () => Array(COLS).fill(""));
+    inputs.forEach(i => { g[+i.dataset.l][+i.dataset.c] = i.value; });
+    return g;
+  }
+  function valorCelula(g, ref, vistos) {
+    const m = /^([A-F])([1-9]|1[0-2])$/.exec(ref.trim().toUpperCase());
+    if (!m) return 0;
+    const chave = m[1] + m[2];
+    if (vistos.has(chave)) return 0;
+    vistos.add(chave);
+    return valorTexto(g, g[+m[2] - 1][m[1].charCodeAt(0) - 65], vistos);
+  }
+  function valorTexto(g, texto, vistos) {
+    texto = String(texto || "").trim();
+    if (!texto) return 0;
+    if (texto.startsWith("=")) {
+      const f = texto.slice(1).trim().toUpperCase();
+      const soma = /^SOMA\(([A-F]\d+):([A-F]\d+)\)$/.exec(f);
+      if (soma) {
+        const a = soma[1], b = soma[2];
+        const c1 = a.charCodeAt(0) - 65, c2 = b.charCodeAt(0) - 65;
+        const l1 = +a.slice(1) - 1, l2 = +b.slice(1) - 1;
+        let total = 0;
+        for (let l = Math.min(l1, l2); l <= Math.max(l1, l2); l++)
+          for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++)
+            total += valorTexto(g, g[l][c], new Set(vistos));
+        return total;
+      }
+      const expr = f.replace(/[A-F]\d+/g, ref => "(" + valorCelula(g, ref, new Set(vistos)) + ")");
+      if (/^[0-9+\-*/.() ]+$/.test(expr)) {
+        try { return Function('"use strict"; return (' + expr + ")")() || 0; } catch (e) { return 0; }
+      }
+      return 0;
+    }
+    const n = parseFloat(texto.replace(",", "."));
+    return isNaN(n) ? 0 : n;
+  }
+  function recalcular() {
+    const g = grade();
+    localStorage.setItem("kevin-linux-planilha", JSON.stringify(g));
+    inputs.forEach(i => {
+      if (i.value.trim().startsWith("=") && document.activeElement !== i) {
+        const v = valorTexto(g, i.value, new Set());
+        i.title = i.value;
+        i.dataset.resultado = String(Math.round(v * 100) / 100).replace(".", ",");
+        i.classList.add("formula");
+        i.placeholder = i.dataset.resultado;
+      } else i.classList.remove("formula");
+    });
+    const totais = inputs.filter(i => i.value.trim().startsWith("="))
+      .map(i => "ABCDEF"[+i.dataset.c] + (+i.dataset.l + 1) + " = " +
+        String(Math.round(valorTexto(g, i.value, new Set()) * 100) / 100).replace(".", ","));
+    corpo.querySelector("#pla-status").textContent =
+      totais.length ? "Resultados: " + totais.join(" · ") : "Salva sozinha neste aparelho.";
+  }
+  inputs.forEach(i => {
+    i.addEventListener("input", recalcular);
+    i.addEventListener("blur", recalcular);
+  });
+  recalcular();
+  corpo.querySelector("#pla-limpar").addEventListener("click", () => {
+    if (!confirm("Limpar a planilha toda?")) return;
+    inputs.forEach(i => { i.value = ""; });
+    recalcular();
+  });
+  corpo.querySelector("#pla-salvar").addEventListener("click", async () => {
+    const g = grade();
+    const csv = g.map(linha => linha.map(v => {
+      const texto = String(v).trim().startsWith("=")
+        ? String(valorTexto(g, v, new Set())).replace(".", ",") : String(v);
+      return '"' + texto.replace(/"/g, '""') + '"';
+    }).join(";")).join("\n");
+    try {
+      await KL.salvarArquivo({ caminho: "planilha.csv", texto: csv });
+      corpo.querySelector("#pla-status").textContent =
+        "Salvo em /root/planilha.csv ✅ Veja em Arquivos.";
+    } catch (e) {
+      corpo.querySelector("#pla-status").textContent =
+        "⚠️ " + (e && e.message ? e.message : "Nao consegui salvar.");
+    }
+  });
+}
+
+/* ---------- apresentacoes simples (estilo Impress) ---------- */
+function montarApresentacao(corpo) {
+  let slides = [];
+  try { slides = JSON.parse(localStorage.getItem("kevin-linux-slides") || "[]"); } catch (e) {}
+  if (!slides.length) slides = [{ titulo: "Minha apresentação", texto: "Toque em Apresentar." }];
+  let atual = 0, apresentando = false;
+  function salvar() { localStorage.setItem("kevin-linux-slides", JSON.stringify(slides)); }
+  function desenhar() {
+    const s = slides[atual];
+    corpo.innerHTML =
+      '<div class="linha-botoes">' +
+      '<button id="apr-antes">←</button><span class="miudo" style="align-self:center">Slide ' +
+      (atual + 1) + " de " + slides.length + "</span>" +
+      '<button id="apr-depois">→</button>' +
+      '<button id="apr-novo">＋ Slide</button><button id="apr-apagar">🗑️</button>' +
+      '<button class="botao verde" id="apr-apresentar">' +
+      (apresentando ? "✕ Sair" : "▶ Apresentar") + "</button></div>" +
+      (apresentando
+        ? '<div class="slide-grande"><h1>' + escaparHtml(s.titulo) + "</h1><p>" +
+          escaparHtml(s.texto).replace(/\n/g, "<br>") + "</p></div>"
+        : '<input class="campo" id="apr-titulo" value="' + escaparHtml(s.titulo) + '">' +
+          '<textarea class="editor" id="apr-texto" style="min-height:140px">' +
+          escaparHtml(s.texto) + "</textarea>" +
+          '<p class="miudo">Salva sozinha neste aparelho.</p>');
+    corpo.querySelector("#apr-antes").addEventListener("click", () => {
+      atual = Math.max(0, atual - 1); desenhar();
+    });
+    corpo.querySelector("#apr-depois").addEventListener("click", () => {
+      atual = Math.min(slides.length - 1, atual + 1); desenhar();
+    });
+    corpo.querySelector("#apr-novo").addEventListener("click", () => {
+      slides.splice(atual + 1, 0, { titulo: "Novo slide", texto: "" });
+      atual++; salvar(); desenhar();
+    });
+    corpo.querySelector("#apr-apagar").addEventListener("click", () => {
+      if (slides.length === 1) { alert("Precisa de pelo menos um slide."); return; }
+      if (!confirm("Apagar este slide?")) return;
+      slides.splice(atual, 1);
+      atual = Math.max(0, atual - 1); salvar(); desenhar();
+    });
+    corpo.querySelector("#apr-apresentar").addEventListener("click", () => {
+      apresentando = !apresentando; desenhar();
+    });
+    if (!apresentando) {
+      corpo.querySelector("#apr-titulo").addEventListener("input", ev => {
+        slides[atual].titulo = ev.target.value; salvar();
+      });
+      corpo.querySelector("#apr-texto").addEventListener("input", ev => {
+        slides[atual].texto = ev.target.value; salvar();
+      });
+    }
+  }
+  desenhar();
+}
+function escaparHtml(t) {
+  return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/* ---------- leitor de PDF leve ---------- */
+function montarPdf(corpo) {
+  corpo.classList.add("sem-pad");
+  corpo.style.padding = "12px";
+  corpo.innerHTML =
+    '<div class="linha-botoes"><label class="botao verde" style="cursor:pointer">' +
+    '📄 Abrir PDF<input type="file" accept="application/pdf" id="pdf-arquivo" hidden></label></div>' +
+    '<p class="miudo" id="pdf-status">Escolha um PDF do aparelho. ' +
+    "Se a tela ficar branca, o aparelho não mostra PDF aqui dentro.</p>" +
+    '<iframe id="pdf-tela" style="flex:1;width:100%;border:0;border-radius:12px;background:#fff"></iframe>';
+  corpo.querySelector("#pdf-arquivo").addEventListener("change", ev => {
+    const arq = ev.target.files[0];
+    if (!arq) return;
+    corpo.querySelector("#pdf-tela").src = URL.createObjectURL(arq);
+    corpo.querySelector("#pdf-status").textContent = "📄 " + arq.name + " (" + mb(arq.size) + ")";
+  });
+}
+
+/* ---------- imagens: visualizador e editor leve ---------- */
+function montarImagens(corpo) {
+  corpo.classList.add("sem-pad");
+  corpo.style.padding = "12px";
+  corpo.innerHTML =
+    '<div class="linha-botoes"><label class="botao verde" style="cursor:pointer">' +
+    '🖼️ Abrir imagem<input type="file" accept="image/*" id="img-arquivo" hidden></label>' +
+    '<button id="img-menos">−</button><button id="img-mais">＋</button>' +
+    '<button id="img-girar">↻ Girar</button></div>' +
+    '<div class="img-palco"><img id="img-tela" alt=""></div>' +
+    '<p class="miudo" id="img-status">Escolha uma imagem do aparelho.</p>';
+  const img = corpo.querySelector("#img-tela");
+  let zoom = 1, giro = 0;
+  function aplicar() {
+    img.style.transform = "scale(" + zoom + ") rotate(" + giro + "deg)";
+  }
+  corpo.querySelector("#img-arquivo").addEventListener("change", ev => {
+    const arq = ev.target.files[0];
+    if (!arq) return;
+    img.src = URL.createObjectURL(arq);
+    zoom = 1; giro = 0; aplicar();
+    corpo.querySelector("#img-status").textContent = "🖼️ " + arq.name + " (" + mb(arq.size) + ")";
+  });
+  corpo.querySelector("#img-mais").addEventListener("click", () => { zoom = Math.min(4, zoom + 0.25); aplicar(); });
+  corpo.querySelector("#img-menos").addEventListener("click", () => { zoom = Math.max(0.25, zoom - 0.25); aplicar(); });
+  corpo.querySelector("#img-girar").addEventListener("click", () => { giro = (giro + 90) % 360; aplicar(); });
+}
+function montarFoto(corpo) {
+  corpo.classList.add("sem-pad");
+  corpo.style.padding = "12px";
+  corpo.innerHTML =
+    '<div class="linha-botoes"><label class="botao verde" style="cursor:pointer">' +
+    '📷 Abrir foto<input type="file" accept="image/*" id="foto-arquivo" hidden></label>' +
+    '<button id="foto-girar">↻ Girar</button><button id="foto-cortar">✂️ Quadrado</button></div>' +
+    '<div class="linha-botoes"><button data-filtro="none">Normal</button>' +
+    '<button data-filtro="grayscale(1)">Preto e branco</button>' +
+    '<button data-filtro="sepia(0.8)">Sépia</button>' +
+    '<button data-filtro="contrast(1.4) saturate(1.4)">Vivo</button>' +
+    '<button class="botao verde" id="foto-salvar">💾 Salvar</button></div>' +
+    '<canvas class="desenho" id="foto-tela"></canvas>' +
+    '<p class="miudo" id="foto-status" style="margin:8px 0 0">Abra uma foto para editar.</p>';
+  const tela = corpo.querySelector("#foto-tela");
+  const ctx = tela.getContext("2d");
+  let imagem = null, filtro = "none", giro = 0, quadrado = false;
+  function desenhar() {
+    if (!imagem) return;
+    const lado = Math.max(imagem.width, imagem.height);
+    tela.width = quadrado ? Math.min(imagem.width, imagem.height) : imagem.width;
+    tela.height = quadrado ? tela.width : imagem.height;
+    if (giro % 180 !== 0 && !quadrado) { tela.width = imagem.height; tela.height = imagem.width; }
+    ctx.save();
+    ctx.filter = filtro;
+    ctx.translate(tela.width / 2, tela.height / 2);
+    ctx.rotate(giro * Math.PI / 180);
+    if (quadrado) {
+      const corte = Math.min(imagem.width, imagem.height);
+      ctx.drawImage(imagem, (imagem.width - corte) / 2, (imagem.height - corte) / 2,
+        corte, corte, -corte / 2, -corte / 2, corte, corte);
+    } else {
+      ctx.drawImage(imagem, -imagem.width / 2, -imagem.height / 2);
+    }
+    ctx.restore();
+    void lado;
+  }
+  corpo.querySelector("#foto-arquivo").addEventListener("change", ev => {
+    const arq = ev.target.files[0];
+    if (!arq) return;
+    const img = new Image();
+    img.onload = () => {
+      imagem = img; giro = 0; quadrado = false; desenhar();
+      corpo.querySelector("#foto-status").textContent =
+        "📷 " + arq.name + " · " + img.width + "×" + img.height;
+    };
+    img.src = URL.createObjectURL(arq);
+  });
+  corpo.querySelector("#foto-girar").addEventListener("click", () => { giro = (giro + 90) % 360; desenhar(); });
+  corpo.querySelector("#foto-cortar").addEventListener("click", () => { quadrado = !quadrado; desenhar(); });
+  corpo.querySelectorAll("[data-filtro]").forEach(b => b.addEventListener("click", () => {
+    filtro = b.dataset.filtro; desenhar();
+  }));
+  corpo.querySelector("#foto-salvar").addEventListener("click", async () => {
+    const status = corpo.querySelector("#foto-status");
+    if (!imagem) { status.textContent = "Abra uma foto primeiro."; return; }
+    try {
+      const nome = "foto-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".svg";
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + tela.width +
+        '" height="' + tela.height + '"><image width="' + tela.width + '" height="' +
+        tela.height + '" href="' + tela.toDataURL("image/png") + '"/></svg>';
+      await KL.salvarArquivo({ caminho: nome, texto: svg });
+      status.textContent = "Salvo em /root/" + nome + " ✅ Veja em Arquivos.";
+    } catch (e) {
+      status.textContent = "⚠️ " + (e && e.message ? e.message : "Nao consegui salvar.");
+    }
+  });
+}
+
+/* ---------- multimidia: tocador e gravador ---------- */
+function montarAudio(corpo) {
+  corpo.innerHTML =
+    '<div class="linha-botoes"><label class="botao verde" style="cursor:pointer">' +
+    '🎵 Abrir áudio<input type="file" accept="audio/*" id="aud-arquivo" hidden></label></div>' +
+    '<p id="aud-nome">Escolha uma música ou áudio do aparelho.</p>' +
+    '<audio id="aud-tocador" controls style="width:100%"></audio>';
+  corpo.querySelector("#aud-arquivo").addEventListener("change", ev => {
+    const arq = ev.target.files[0];
+    if (!arq) return;
+    const tocador = corpo.querySelector("#aud-tocador");
+    tocador.src = URL.createObjectURL(arq);
+    corpo.querySelector("#aud-nome").textContent = "🎵 " + arq.name + " (" + mb(arq.size) + ")";
+    tocador.play().catch(() => {});
+  });
+}
+function montarGravador(corpo) {
+  corpo.innerHTML =
+    "<p>Grava sua voz com o microfone do aparelho. " +
+    "O Android vai pedir permissão na hora.</p>" +
+    '<div class="linha-botoes"><button class="botao verde" id="grav-iniciar">⏺ Gravar</button>' +
+    '<button id="grav-parar" disabled>⏹ Parar</button></div>' +
+    '<audio id="grav-tocador" controls style="width:100%"></audio>' +
+    '<p class="miudo" id="grav-status"></p>';
+  let gravador = null, pedacos = [], fluxo = null;
+  const status = corpo.querySelector("#grav-status");
+  corpo.querySelector("#grav-iniciar").addEventListener("click", async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+        throw new Error("Este aparelho nao liberou o microfone aqui dentro.");
+      fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      pedacos = [];
+      gravador = new MediaRecorder(fluxo);
+      gravador.ondataavailable = ev => { if (ev.data.size) pedacos.push(ev.data); };
+      gravador.onstop = () => {
+        const blob = new Blob(pedacos, { type: gravador.mimeType || "audio/webm" });
+        corpo.querySelector("#grav-tocador").src = URL.createObjectURL(blob);
+        status.textContent = "Gravado ✅ Toque no play para ouvir (" + mb(blob.size) + ").";
+        if (fluxo) fluxo.getTracks().forEach(t => t.stop());
+      };
+      gravador.start();
+      corpo.querySelector("#grav-iniciar").disabled = true;
+      corpo.querySelector("#grav-parar").disabled = false;
+      status.textContent = "⏺ Gravando… fale agora.";
+    } catch (e) {
+      status.textContent = "⚠️ " + (e && e.message ? e.message :
+        "Sem permissão do microfone. Libere nas configurações do Android.");
+    }
+  });
+  corpo.querySelector("#grav-parar").addEventListener("click", () => {
+    if (gravador && gravador.state !== "inactive") gravador.stop();
+    corpo.querySelector("#grav-iniciar").disabled = false;
+    corpo.querySelector("#grav-parar").disabled = true;
+  });
+}
+
+/* ---------- central de scripts ---------- */
+function montarScripts(corpo) {
+  const ger = (estadoAtual && estadoAtual.gerenciador) || "apk";
+  const nomeDistro = (estadoAtual && estadoAtual.distro) || "Linux";
+  const porGerenciador = {
+    apk:    { atualizar:"apk update && apk upgrade",
+              ferramentas:"apk add nano curl htop git wget",
+              limpar:"rm -rf /var/cache/apk/* && echo Cache limpo" },
+    apt:    { atualizar:"apt update && apt upgrade -y",
+              ferramentas:"apt install -y nano curl htop git wget",
+              limpar:"apt clean && echo Cache limpo" },
+    pacman: { atualizar:"pacman -Syu --noconfirm",
+              ferramentas:"pacman -S --noconfirm nano curl htop git wget",
+              limpar:"pacman -Sc --noconfirm && echo Cache limpo" },
+    xbps:   { atualizar:"xbps-install -Su",
+              ferramentas:"xbps-install -Sy nano curl htop git wget",
+              limpar:"xbps-remove -O && echo Cache limpo" },
+  }[ger] || { atualizar:"apk update", ferramentas:"apk add nano curl htop git wget",
+              limpar:"echo Cache limpo" };
+  const scripts = [
+    ["🔄 Atualizar o sistema", porGerenciador.atualizar,
+     "Baixa e instala as atualizações do " + nomeDistro + ". Precisa de internet."],
+    ["🧰 Instalar ferramentas", porGerenciador.ferramentas,
+     "nano, curl, htop, git e wget de uma vez. Precisa de internet."],
+    ["🌐 Ver minha rede",
+     "ip addr; echo ---; ip route; echo ---; cat /etc/resolv.conf; echo ---; ping -c 3 1.1.1.1",
+     "Mostra endereço, rota, DNS e testa a internet."],
+    ["🧹 Limpar cache", porGerenciador.limpar,
+     "Apaga os pacotes baixados que já foram instalados."],
+    ["ℹ️ Informações do sistema",
+     "uname -a; echo ---; df -h; echo ---; cat /proc/meminfo | head -3; echo ---; uptime",
+     "Versão, espaço, memória e tempo ligado."],
+    ["📁 Espaço dos arquivos", "du -sh /root/* 2>/dev/null; df -h /root",
+     "Quanto cada arquivo seu ocupa."],
+  ];
+  corpo.innerHTML =
+    "<p>Scripts de um toque: roda o comando de verdade " +
+    "no Terminal do <b>" + nomeDistro + "</b> e você vê a saída.</p>" +
+    scripts.map((s, i) =>
+      '<div class="pacote"><div class="info"><b>' + s[0] + "</b><span>" + s[2] +
+      '</span></div><button class="botao verde" data-i="' + i + '">Rodar</button></div>'
+    ).join("");
+  corpo.querySelectorAll("button[data-i]").forEach(b => {
+    b.addEventListener("click", async () => {
+      const s = scripts[+b.dataset.i];
+      if (!confirm("Rodar agora?\n\n" + s[0] + "\n\nComando:\n" + s[1])) return;
+      if (!(await confirmarAdmin("rodar script de sistema"))) return;
+      comandoNoTerminal(s[1]);
+    });
+  });
+}
+
+/* ---------- campo minado ---------- */
+function montarCampoMinado(corpo) {
+  const N = 9, MINAS = 10;
+  let minas, aberto, bandeiras, fim, modoBandeira = false;
+  corpo.innerHTML =
+    '<div class="linha-botoes"><button class="botao verde" id="cm-novo">🔄 Novo jogo</button>' +
+    '<button id="cm-bandeira">🚩 Bandeira: desligado</button></div>' +
+    '<p class="miudo" id="cm-status"></p><div class="campo-minado" id="cm-grade"></div>';
+  const grade = corpo.querySelector("#cm-grade");
+  const status = corpo.querySelector("#cm-status");
+  function vizinhos(i) {
+    const l = Math.floor(i / N), c = i % N, r = [];
+    for (let dl = -1; dl <= 1; dl++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dl && !dc) continue;
+      const nl = l + dl, nc = c + dc;
+      if (nl >= 0 && nl < N && nc >= 0 && nc < N) r.push(nl * N + nc);
+    }
+    return r;
+  }
+  function novo() {
+    minas = new Set();
+    while (minas.size < MINAS) minas.add(Math.floor(Math.random() * N * N));
+    aberto = new Set(); bandeiras = new Set(); fim = false;
+    status.textContent = MINAS + " minas escondidas. Toque numa casa para abrir.";
+    desenhar();
+  }
+  function desenhar() {
+    grade.innerHTML = "";
+    for (let i = 0; i < N * N; i++) {
+      const b = document.createElement("button");
+      if (aberto.has(i)) {
+        b.className = "aberta";
+        if (minas.has(i)) b.textContent = "💣";
+        else {
+          const perto = vizinhos(i).filter(v => minas.has(v)).length;
+          b.textContent = perto || "";
+          if (perto) b.dataset.n = perto;
+        }
+      } else if (bandeiras.has(i)) b.textContent = "🚩";
+      else b.textContent = "";
+      b.addEventListener("click", () => tocar(i));
+      grade.appendChild(b);
+    }
+  }
+  function abrir(i) {
+    if (aberto.has(i) || bandeiras.has(i)) return;
+    aberto.add(i);
+    if (!minas.has(i) && vizinhos(i).every(v => !minas.has(v)))
+      vizinhos(i).forEach(abrir);
+  }
+  function tocar(i) {
+    if (fim || aberto.has(i)) return;
+    if (modoBandeira) {
+      bandeiras.has(i) ? bandeiras.delete(i) : bandeiras.add(i);
+      desenhar();
+      return;
+    }
+    if (bandeiras.has(i)) return;
+    if (minas.has(i)) {
+      fim = true;
+      minas.forEach(m => aberto.add(m));
+      status.textContent = "💥 Bum! Era uma mina. Toque em Novo jogo.";
+      desenhar();
+      return;
+    }
+    abrir(i);
+    if (aberto.size === N * N - MINAS) {
+      fim = true;
+      status.textContent = "🏆 Você venceu! Todas as casas seguras abertas.";
+    } else {
+      status.textContent = "Casas abertas: " + aberto.size + " de " + (N * N - MINAS) + ".";
+    }
+    desenhar();
+  }
+  corpo.querySelector("#cm-novo").addEventListener("click", novo);
+  corpo.querySelector("#cm-bandeira").addEventListener("click", ev => {
+    modoBandeira = !modoBandeira;
+    ev.target.textContent = "🚩 Bandeira: " + (modoBandeira ? "ligado" : "desligado");
+  });
+  novo();
+}
+
+
+/* ---------- login com usuario e senha (6.0) ---------- */
+function lerLogin() {
+  try { return JSON.parse(localStorage.getItem("kevin-linux-login") || "null"); }
+  catch (e) { return null; }
+}
+function salvarLogin(l) { localStorage.setItem("kevin-linux-login", JSON.stringify(l)); }
+function novoSal() {
+  const a = new Uint8Array(16);
+  (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a)
+    : a.forEach((_, i) => a[i] = Math.floor(Math.random() * 256));
+  return [...a].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function hashSenha(sal, senha) {
+  const texto = sal + ":" + senha;
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < texto.length; i++) {
+    const ch = texto.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
+}
+let loginVerificado = false;
+let adminLiberadoAte = 0;
+function verificarLogin() {
+  if (loginVerificado) return;
+  loginVerificado = true;
+  const login = lerLogin();
+  if (!login) { mostrarTelaLogin("criar"); return; }
+  if (login.ativo && sessionStorage.getItem("kevin-linux-entrou") !== "1")
+    mostrarTelaLogin("entrar");
+}
+function mostrarTelaLogin(modo) {
+  const tela = $("tela-login");
+  const login = lerLogin();
+  const criando = modo === "criar";
+  $("login-titulo").textContent = criando ? "🐧 Crie seu login" : "🐧 Kevin Linux";
+  $("login-sub").textContent = criando
+    ? "Primeira vez: escolha um usuário e uma senha, igual sistema normal."
+    : "Olá, " + (login ? login.usuario : "") + ". Digite sua senha para entrar.";
+  $("login-usuario").style.display = criando ? "block" : "none";
+  $("login-usuario").value = criando ? "" : (login ? login.usuario : "");
+  $("login-senha").value = "";
+  $("login-senha2").value = "";
+  $("login-senha2").style.display = criando ? "block" : "none";
+  $("login-btn").textContent = criando ? "Criar e entrar" : "Entrar";
+  $("login-pular").style.display = criando ? "block" : "none";
+  $("login-erro").style.display = "none";
+  tela.classList.add("aberta");
+  $("login-btn").onclick = async () => {
+    const senha = $("login-senha").value;
+    const erro = $("login-erro");
+    function falhar(m) { erro.style.display = "block"; erro.textContent = "⚠️ " + m; }
+    if (criando) {
+      const usuario = $("login-usuario").value.trim();
+      if (!usuario) return falhar("Escolha um nome de usuário.");
+      if (senha.length < 4) return falhar("A senha precisa de pelo menos 4 caracteres.");
+      if (senha !== $("login-senha2").value) return falhar("As senhas não bateram.");
+      const sal = novoSal();
+      salvarLogin({ usuario, sal, hash: await hashSenha(sal, senha), ativo: true });
+    } else {
+      if (!login || await hashSenha(login.sal, senha) !== login.hash)
+        return falhar("Senha errada. Tente de novo.");
+    }
+    sessionStorage.setItem("kevin-linux-entrou", "1");
+    adminLiberadoAte = Date.now() + 5 * 60 * 1000;
+    tela.classList.remove("aberta");
+  };
+  $("login-pular").onclick = () => {
+    salvarLogin({ usuario: "", sal: "", hash: "", ativo: false });
+    tela.classList.remove("aberta");
+  };
+  $("login-senha").onkeydown = ev => { if (ev.key === "Enter") $("login-btn").click(); };
+}
+function confirmarAdmin(acao, sempre) {
+  const login = lerLogin();
+  if (!login || !login.ativo) return Promise.resolve(true);
+  if (!sempre && Date.now() < adminLiberadoAte) return Promise.resolve(true);
+  return new Promise(resolve => {
+    const modal = $("modal-admin");
+    $("admin-sub").textContent =
+      "Para " + acao + ", confirme a senha do usuário " + login.usuario + ".";
+    $("admin-senha").value = "";
+    $("admin-erro").style.display = "none";
+    modal.classList.add("aberto");
+    setTimeout(() => $("admin-senha").focus(), 80);
+    $("admin-btn").onclick = async () => {
+      if (await hashSenha(login.sal, $("admin-senha").value) === login.hash) {
+        adminLiberadoAte = Date.now() + 5 * 60 * 1000;
+        modal.classList.remove("aberto");
+        resolve(true);
+      } else {
+        $("admin-erro").style.display = "block";
+        $("admin-erro").textContent = "⚠️ Senha errada.";
+      }
+    };
+    $("admin-senha").onkeydown = ev => { if (ev.key === "Enter") $("admin-btn").click(); };
+    $("admin-cancelar").onclick = () => { modal.classList.remove("aberto"); resolve(false); };
+  });
+}
+
+/* ---------- ferramentas do aparelho (6.0) ---------- */
+function montarFerramentas(corpo) {
+  corpo.innerHTML =
+    '<div class="ferr-grade">' +
+    '<button id="fer-camera">📷 Câmera</button>' +
+    '<button id="fer-lanterna">🔦 Lanterna</button>' +
+    '<button id="fer-gps">📍 GPS</button>' +
+    '<button id="fer-scanner">🔎 Scanner QR</button></div>' +
+    '<div class="leitura" id="fer-sensores">🧭 Bússola, nível e luz: medindo…</div>' +
+    '<div class="leitura" id="fer-wifi">📶 Wi-Fi: lendo…</div>' +
+    '<div class="leitura" id="fer-aparelho">🔋 Bateria e espaço: lendo…</div>' +
+    '<div id="fer-extra"></div>' +
+    '<p class="miudo">Permissões são pedidas só na hora de usar cada ferramenta.</p>';
+  const extra = corpo.querySelector("#fer-extra");
+  let lanternaLigada = false;
+  corpo.querySelector("#fer-lanterna").addEventListener("click", async ev => {
+    try {
+      const r = await KL.lanterna({ ligar: !lanternaLigada });
+      lanternaLigada = !!r.ligada;
+      ev.target.classList.toggle("ligado", lanternaLigada);
+      ev.target.textContent = lanternaLigada ? "🔦 Lanterna ligada" : "🔦 Lanterna";
+    } catch (e) {
+      extra.innerHTML = '<div class="leitura">⚠️ ' +
+        escaparHtml(e && e.message ? e.message : "Sem lanterna neste aparelho.") + "</div>";
+    }
+  });
+  corpo.querySelector("#fer-camera").addEventListener("click", async () => {
+    extra.innerHTML = '<div class="leitura">📷 Abrindo a câmera…</div>';
+    try {
+      const r = await KL.tirarFoto();
+      extra.innerHTML = '<div class="leitura">📷 Foto salva em <code>/root/' +
+        escaparHtml(r.nome) + '</code></div>' +
+        (r.base64 ? '<img style="width:100%;border-radius:12px" src="data:image/jpeg;base64,' +
+          r.base64 + '">' : "");
+    } catch (e) {
+      extra.innerHTML = '<div class="leitura">⚠️ ' +
+        escaparHtml(e && e.message ? e.message : "Foto cancelada.") + "</div>";
+    }
+  });
+  corpo.querySelector("#fer-gps").addEventListener("click", async () => {
+    extra.innerHTML = '<div class="leitura">📍 Procurando sua localização… ' +
+      "pode demorar um pouco.</div>";
+    try {
+      const r = await KL.localizacao();
+      extra.innerHTML = '<div class="leitura">📍 <b>' + r.latitude.toFixed(6) + ", " +
+        r.longitude.toFixed(6) + "</b><br>Precisão: cerca de " +
+        Math.round(r.precisao) + " m · " + escaparHtml(r.provedor || "") +
+        '<div class="linha-botoes" style="margin:10px 0 0">' +
+        '<button class="botao verde" id="fer-mapa">🗺️ Ver no mapa</button></div></div>';
+      extra.querySelector("#fer-mapa").addEventListener("click", () =>
+        KL.abrirNavegador({ url: "https://www.openstreetmap.org/?mlat=" + r.latitude +
+          "&mlon=" + r.longitude + "#map=17/" + r.latitude + "/" + r.longitude }));
+    } catch (e) {
+      extra.innerHTML = '<div class="leitura">⚠️ ' +
+        escaparHtml(e && e.message ? e.message : "Não consegui pegar a localização.") + "</div>";
+    }
+  });
+  corpo.querySelector("#fer-scanner").addEventListener("click", async () => {
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
+      extra.innerHTML = '<div class="leitura">⚠️ Este aparelho não tem o leitor ' +
+        "de código embutido que o scanner usa. Use o aplicativo de câmera do celular.</div>";
+      return;
+    }
+    extra.innerHTML = '<div class="leitura">🔎 Aponte para o código de barras ou QR…</div>' +
+      '<video id="fer-video" playsinline style="width:100%;border-radius:12px"></video>';
+    const video = extra.querySelector("#fer-video");
+    let fluxo = null;
+    try {
+      fluxo = await navigator.mediaDevices.getUserMedia(
+        { video: { facingMode: "environment" } });
+      video.srcObject = fluxo;
+      await video.play();
+      const leitor = new BarcodeDetector();
+      const inicio = Date.now();
+      (async function procurar() {
+        if (!document.body.contains(video) || Date.now() - inicio > 60000) {
+          if (fluxo) fluxo.getTracks().forEach(t => t.stop());
+          if (document.body.contains(extra) && Date.now() - inicio > 60000)
+            extra.innerHTML = '<div class="leitura">⏱️ Não achei código. Tente de novo.</div>';
+          return;
+        }
+        try {
+          const achados = await leitor.detect(video);
+          if (achados.length) {
+            fluxo.getTracks().forEach(t => t.stop());
+            extra.innerHTML = '<div class="leitura">✅ Código lido:<br><b>' +
+              escaparHtml(achados[0].rawValue) + "</b></div>";
+            return;
+          }
+        } catch (e) { /* segue procurando */ }
+        setTimeout(procurar, 350);
+      })();
+    } catch (e) {
+      if (fluxo) fluxo.getTracks().forEach(t => t.stop());
+      extra.innerHTML = '<div class="leitura">⚠️ Sem permissão da câmera ou câmera ' +
+        "ocupada. Libere a câmera para o Kevin Linux e tente de novo.</div>";
+    }
+  });
+  function direcao(graus) {
+    const nomes = ["Norte","Nordeste","Leste","Sudeste","Sul","Sudoeste","Oeste","Noroeste"];
+    return nomes[Math.round(((graus % 360) + 360) % 360 / 45) % 8];
+  }
+  async function atualizar() {
+    if (!document.body.contains(corpo)) return;
+    try {
+      const s = await KL.sensores();
+      corpo.querySelector("#fer-sensores").innerHTML =
+        "🧭 Bússola: <b>" + (s.bussola >= 0
+          ? Math.round(s.bussola) + "° (" + direcao(s.bussola) + ")" : "sem sensor") + "</b><br>" +
+        "📐 Nível: frente/trás " + Math.round(s.inclinacaoFrente) +
+        "° · lados " + Math.round(s.inclinacaoLado) + "°<br>" +
+        "💡 Luz do ambiente: " + (s.luz >= 0 ? Math.round(s.luz) + " lux" : "sem sensor");
+    } catch (e) { /* sensores opcionais */ }
+    try {
+      const w = await KL.wifiInfo();
+      corpo.querySelector("#fer-wifi").innerHTML =
+        "📶 Wi-Fi: <b>" + escaparHtml(w.rede || "não conectado ou nome escondido") + "</b><br>" +
+        (w.sinal ? "Sinal: " + w.sinal + " dBm · " : "") +
+        (w.velocidade ? "Velocidade do link: " + w.velocidade + " Mbps<br>" : "") +
+        (w.ip ? "Endereço do aparelho: " + escaparHtml(w.ip) : "") +
+        (!w.rede ? "<br><span class='miudo'>O Android só mostra o nome da rede " +
+          "com a permissão de localização liberada.</span>" : "");
+    } catch (e) { /* wifi opcional */ }
+    try {
+      const m = await KL.monitor();
+      corpo.querySelector("#fer-aparelho").innerHTML =
+        "🔋 Bateria: <b>" + (m.bateria >= 0 ? m.bateria + "%" +
+          (m.carregando ? " (carregando 🔌)" : "") : "—") + "</b><br>" +
+        "💽 Espaço livre: " + mb(m.discoLivre) + " de " + mb(m.discoTotal);
+    } catch (e) { /* monitor opcional */ }
+    setTimeout(atualizar, 1500);
+  }
+  atualizar();
+}
+
+/* ---------- loja de programas (6.0) ---------- */
+function montarLoja(corpo) {
+  const ger = (estadoAtual && estadoAtual.gerenciador) || "apk";
+  const nomeDistro = (estadoAtual && estadoAtual.distro) || "Linux";
+  const instalar = {
+    apk: p => "apk add " + p, apt: p => "apt install -y " + p,
+    pacman: p => "pacman -S --noconfirm " + p, xbps: p => "xbps-install -Sy " + p,
+  }[ger] || (p => "apk add " + p);
+  const nome = {
+    python: { apk:"python3", apt:"python3", pacman:"python", xbps:"python3" },
+    pip: { apk:"py3-pip", apt:"python3-pip", pacman:"python-pip", xbps:"python3-pip" },
+    node: { apk:"nodejs", apt:"nodejs", pacman:"nodejs", xbps:"nodejs" },
+    imagemagick: { apk:"imagemagick", apt:"imagemagick", pacman:"imagemagick", xbps:"ImageMagick" },
+    neofetch: { apk:"neofetch", apt:"neofetch", pacman:"fastfetch", xbps:"neofetch" },
+    sqlite: { apk:"sqlite", apt:"sqlite3", pacman:"sqlite", xbps:"sqlite" },
+    servidor: { apk:"python3", apt:"python3", pacman:"python", xbps:"python3" },
+  };
+  const catalogo = [
+    ["✏️ Editores", [
+      ["nano", "nano", "Editor fácil", "pequeno"],
+      ["vim", "vim", "O editor clássico", "pequeno"],
+      ["neovim", "neovim", "Vim moderno", "médio"],
+      ["tmux", "tmux", "Vários terminais numa janela", "pequeno"],
+    ]],
+    ["🌐 Rede", [
+      ["curl", "curl", "Baixar e testar sites", "pequeno"],
+      ["wget", "wget", "Baixar arquivos", "pequeno"],
+      ["nmap", "nmap", "Ver aparelhos e portas da sua rede", "médio"],
+      ["openssh", "openssh", "Acesso remoto seguro (ssh)", "pequeno"],
+    ]],
+    ["💻 Programação", [
+      ["python", nome.python[ger], "Python completo", "médio"],
+      ["pip", nome.pip[ger], "Pacotes do Python", "médio"],
+      ["node", nome.node[ger], "JavaScript fora do navegador", "grande"],
+      ["git", "git", "Baixar projetos do GitHub", "médio"],
+      ["sqlite", nome.sqlite[ger], "Banco de dados leve", "pequeno"],
+    ]],
+    ["🎬 Mídia e arquivos", [
+      ["ffmpeg", "ffmpeg", "Converter vídeo e áudio", "grande"],
+      ["imagemagick", nome.imagemagick[ger], "Mexer em imagens pelo terminal", "médio"],
+      ["zip", "zip", "Compactar arquivos", "pequeno"],
+      ["unzip", "unzip", "Descompactar arquivos", "pequeno"],
+    ]],
+    ["🧰 Sistema", [
+      ["htop", "htop", "Processos e memória ao vivo", "pequeno"],
+      ["neofetch", nome.neofetch[ger], "Mostra o sistema com desenho", "pequeno"],
+      ["tree", "tree", "Pastas em forma de árvore", "pequeno"],
+      ["mc", "mc", "Gerenciador de arquivos no terminal", "médio"],
+    ]],
+  ];
+  corpo.innerHTML =
+    "<p>Loja do <b>" + nomeDistro + "</b>: toque em Instalar e acompanhe no Terminal. " +
+    "Precisa de internet. O tamanho é aproximado e varia por distribuição.</p>" +
+    catalogo.map(([grupo, itens]) =>
+      '<div class="menu-grupo">' + grupo + "</div>" +
+      itens.map(([rotulo, pacote, desc, tamanho]) =>
+        '<div class="pacote"><div class="info"><b>' + rotulo + "</b><span>" + desc +
+        " · tamanho " + tamanho + '</span></div>' +
+        '<button class="botao verde" data-pacote="' + pacote + '">Instalar</button></div>'
+      ).join("")
+    ).join("");
+  corpo.querySelectorAll("button[data-pacote]").forEach(b => {
+    b.addEventListener("click", () => comandoNoTerminal(instalar(b.dataset.pacote)));
+  });
+}
+
+/* ---------- backup e restauracao (6.0) ---------- */
+const CHAVES_BACKUP = ["kevin-linux-config", "kevin-linux-nota", "kevin-linux-documento",
+  "kevin-linux-planilha", "kevin-linux-slides"];
+function montarBackup(corpo) {
+  corpo.innerHTML =
+    "<p>Guarda os arquivos da pasta <code>/root</code> e as configurações " +
+    "(papel de parede, tema, notas, documento, planilha e slides) num arquivo só.</p>" +
+    '<div class="linha-botoes">' +
+    '<button class="botao verde" id="bk-exportar">⬆️ Exportar backup</button>' +
+    '<button id="bk-importar">⬇️ Importar backup</button></div>' +
+    '<p class="miudo" id="bk-status">O login e a senha não vão no backup.</p>';
+  const status = corpo.querySelector("#bk-status");
+  corpo.querySelector("#bk-exportar").addEventListener("click", async () => {
+    const config = {};
+    for (const chave of CHAVES_BACKUP) {
+      const v = localStorage.getItem(chave);
+      if (v !== null) config[chave] = v;
+    }
+    status.textContent = "Preparando o backup…";
+    try {
+      const r = await KL.exportarBackup({ config: JSON.stringify(config) });
+      status.textContent = "Backup pronto: " + r.arquivos + " arquivos, " + mb(r.bytes) +
+        ". Escolha onde guardar na janela que abriu. ✅";
+    } catch (e) {
+      status.textContent = "⚠️ " + (e && e.message ? e.message : "Não consegui exportar.");
+    }
+  });
+  corpo.querySelector("#bk-importar").addEventListener("click", async () => {
+    if (!confirm("Importar um backup? Os arquivos com o mesmo nome serão substituídos."))
+      return;
+    if (!(await confirmarAdmin("importar backup"))) return;
+    status.textContent = "Escolha o arquivo de backup…";
+    try {
+      const r = await KL.importarBackup();
+      if (r.config) {
+        const config = JSON.parse(r.config);
+        for (const chave of CHAVES_BACKUP)
+          if (typeof config[chave] === "string") localStorage.setItem(chave, config[chave]);
+        aplicarConfig();
+      }
+      status.textContent = "Backup importado: " + r.arquivos +
+        " arquivos restaurados em /root. ✅ Veja em Arquivos.";
+    } catch (e) {
+      status.textContent = "⚠️ " + (e && e.message ? e.message : "Importação cancelada.");
+    }
+  });
+}
+
+/* ---------- cobrinha (6.0) ---------- */
+function montarCobrinha(corpo) {
+  corpo.innerHTML =
+    '<div class="linha-botoes"><button class="botao verde" id="cob-novo">🔄 Novo jogo</button>' +
+    '<span class="miudo" style="align-self:center" id="cob-pontos">Pontos: 0</span></div>' +
+    '<canvas class="cobrinha" id="cob-tela" width="360" height="360"></canvas>' +
+    '<div class="setas"><span></span><button data-dir="0,-1">⬆️</button><span></span>' +
+    '<button data-dir="-1,0">⬅️</button><button data-dir="0,1">⬇️</button>' +
+    '<button data-dir="1,0">➡️</button></div>' +
+    '<p class="miudo" style="text-align:center">Coma as maçãs, não bata na parede nem em você.</p>';
+  const tela = corpo.querySelector("#cob-tela");
+  const ctx = tela.getContext("2d");
+  const N = 18, LADO = 360 / N;
+  let cobra, dir, proxima, comida, pontos, timer = null, fim = false;
+  function novaComida() {
+    do { comida = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }; }
+    while (cobra.some(p => p.x === comida.x && p.y === comida.y));
+  }
+  function desenhar() {
+    ctx.fillStyle = "#052e16"; ctx.fillRect(0, 0, 360, 360);
+    ctx.font = (LADO - 2) + "px serif";
+    ctx.fillText("🍎", comida.x * LADO, (comida.y + 1) * LADO - 3);
+    cobra.forEach((p, i) => {
+      ctx.fillStyle = i === 0 ? "#4ade80" : "#22c55e";
+      ctx.beginPath();
+      ctx.roundRect(p.x * LADO + 1, p.y * LADO + 1, LADO - 2, LADO - 2, 5);
+      ctx.fill();
+    });
+    if (fim) {
+      ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(0, 0, 360, 360);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 30px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Fim de jogo!", 180, 170);
+      ctx.font = "20px sans-serif";
+      ctx.fillText("Pontos: " + pontos, 180, 205);
+      ctx.textAlign = "left";
+    }
+  }
+  function passo() {
+    if (!document.body.contains(tela)) { clearInterval(timer); return; }
+    dir = proxima;
+    const cabeca = { x: cobra[0].x + dir.x, y: cobra[0].y + dir.y };
+    if (cabeca.x < 0 || cabeca.y < 0 || cabeca.x >= N || cabeca.y >= N ||
+        cobra.some(p => p.x === cabeca.x && p.y === cabeca.y)) {
+      fim = true; clearInterval(timer); desenhar(); return;
+    }
+    cobra.unshift(cabeca);
+    if (cabeca.x === comida.x && cabeca.y === comida.y) {
+      pontos += 10;
+      corpo.querySelector("#cob-pontos").textContent = "Pontos: " + pontos;
+      novaComida();
+    } else cobra.pop();
+    desenhar();
+  }
+  function novo() {
+    cobra = [{ x: 9, y: 9 }, { x: 8, y: 9 }, { x: 7, y: 9 }];
+    dir = { x: 1, y: 0 }; proxima = dir; pontos = 0; fim = false;
+    corpo.querySelector("#cob-pontos").textContent = "Pontos: 0";
+    novaComida(); desenhar();
+    clearInterval(timer);
+    timer = setInterval(passo, 170);
+  }
+  corpo.querySelectorAll("[data-dir]").forEach(b => b.addEventListener("click", () => {
+    const [x, y] = b.dataset.dir.split(",").map(Number);
+    if (x !== -dir.x || y !== -dir.y) proxima = { x, y };
+  }));
+  let toqueX = 0, toqueY = 0;
+  tela.addEventListener("touchstart", ev => {
+    toqueX = ev.touches[0].clientX; toqueY = ev.touches[0].clientY;
+  }, { passive: true });
+  tela.addEventListener("touchend", ev => {
+    const dx = ev.changedTouches[0].clientX - toqueX;
+    const dy = ev.changedTouches[0].clientY - toqueY;
+    if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+    const nova = Math.abs(dx) > Math.abs(dy)
+      ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+    if (nova.x !== -dir.x || nova.y !== -dir.y) proxima = nova;
+  }, { passive: true });
+  corpo.querySelector("#cob-novo").addEventListener("click", novo);
+  novo();
+}
+
+/* ---------- ajuda / sobre ---------- */
+function montarAjuda(corpo) {
+  const nomeDistro = (estadoAtual && estadoAtual.distro) || "Linux";
+  const ger = (estadoAtual && estadoAtual.gerenciador) || "apk";
+  const exemplo = { apk:"apk add nano", apt:"apt install nano",
+                    pacman:"pacman -S nano", xbps:"xbps-install -S nano" }[ger] || "apk add nano";
+  corpo.innerHTML =
+    '<div class="ajuda-item"><b>🐧 Seu Linux</b><p>' + nomeDistro +
+    ", de verdade, dentro do aplicativo.</p></div>" +
+    '<div class="ajuda-item"><b>🔀 Trocar de Linux</b><p>Toque em <b>Menu</b>, ' +
+    "lá embaixo, e depois em <b>Trocar de Linux</b>. Aí toque no cartão que você quer.</p>" +
+    '<button class="botao verde" id="btn-trocar" style="margin-top:10px">' +
+    "🔀 Trocar de Linux</button></div>" +
+    '<div class="ajuda-item"><b>🌐 Navegador</b><p>Os sites abrem aqui dentro ' +
+    "do Kevin Linux, com abas. O botão voltar do celular volta à área de trabalho.</p></div>" +
+    '<div class="ajuda-item"><b>💻 Terminal</b><p>Toque no terminal para abrir o teclado. ' +
+    "Para parar um programa rodando (ex.: servidor), toque no botão vermelho " +
+    "<b>⏹ Ctrl+C parar</b> embaixo do terminal. Digite <code>ajuda</code> e aperte Enter. " +
+    "Exemplo: <code>" + exemplo + "</code></p></div>" +
+    '<div class="ajuda-item"><b>📦 Pacotes</b><p>Instala programas de verdade: ' +
+    "nmap, curl, python, git, htop. Precisa de internet.</p></div>" +
+    '<div class="ajuda-item"><b>📄 Escritório</b><p>Documentos, Planilha, ' +
+    "Apresentação e Leitor PDF, versões leves estilo live CD, no Menu.</p></div>" +
+    '<div class="ajuda-item"><b>🧰 Central de Scripts</b><p>Scripts de um toque: atualizar, ' +
+    "ferramentas, rede e limpeza com um toque, no Menu em Sistema.</p></div>" +
+    '<div class="ajuda-item"><b>🧭 Ferramentas do aparelho</b><p>Câmera, lanterna, ' +
+    "GPS, bússola, nível, luz, Wi-Fi e scanner, no Menu em Sistema.</p></div>" +
+    '<div class="ajuda-item"><b>🛍️ Loja de Programas</b><p>Programas de um toque, ' +
+    "instalados de verdade pelo gerenciador da sua distribuição.</p></div>" +
+    '<div class="ajuda-item"><b>💾 Backup</b><p>Exporta seus arquivos e ' +
+    "configurações num arquivo só, e importa de volta quando precisar.</p></div>" +
+    '<div class="ajuda-item"><b>🔐 Login e senha</b><p>Em Configurações você cria, ' +
+    "troca a senha ou desliga o login.</p></div>" +
+    '<div class="ajuda-item"><b>📁 Arquivos</b><p>É a pasta <code>/root</code> do Linux. ' +
+    "O que salvar fica guardado.</p></div>" +
+    '<div class="ajuda-item"><b>⏹️ Parar</b><p>Toque em <b>Menu</b> e em ' +
+    "<b>Desligar / Parar</b>, ou deslize o aplicativo nos recentes.</p></div>" +
+    '<div class="ajuda-item"><b>🗑️ Apagar o Linux</b><p>Apaga o Linux e os arquivos ' +
+    "dele. Dá para baixar de novo depois.</p>" +
+    '<button class="secundario perigo" id="btn-apagar">Apagar o Linux deste aparelho</button></div>' +
+    '<p class="miudo">Créditos: Alpine, Ubuntu, Void, Debian e Arch Linux ARM · ' +
+    "proot (GPL-2.0) · libtalloc (LGPL-3.0) · libandroid-shmem (BSD) · " +
+    "XZ for Java (domínio público) · xterm.js (MIT) · Capacitor (MIT).</p>";
+  corpo.querySelector("#btn-trocar").addEventListener("click", abrirTrocaDeLinux);
+  corpo.querySelector("#btn-apagar").addEventListener("click", async () => {
+    if (!confirm("Apagar o Linux e todos os arquivos dele deste aparelho?")) return;
+    if (!(await confirmarAdmin("apagar o Linux"))) return;
+    await pararTerminal();
+    await KL.apagar();
+    location.reload();
+  });
+}
+
+/* ---------- eventos do plugin ---------- */
+async function ligarEventos() {
+  if (!KL) return;
+  await KL.addListener("progresso", e => atualizarEstado(e));
+  await KL.addListener("saida", e => {
+    if (term && e.dados) term.write(b64decodeBytes(e.dados));
+  });
+  await KL.addListener("terminalFechou", () => {
+    termRodando = false;
+    if (term) term.writeln("\r\n[terminal fechado — feche e abra a janela para ligar de novo]");
+  });
+}
+
+window.addEventListener("resize", () => setTimeout(ajustarTerminal, 80));
+if (window.visualViewport) window.visualViewport.addEventListener("resize", () => setTimeout(ajustarTerminal, 80));
+
+(async () => {
+  if (!KL) {
+    $("inst-erro").style.display = "block";
+    $("inst-erro").textContent = "⚠️ Plugin nao encontrado. Reinstale o aplicativo.";
+    return;
+  }
+  await ligarEventos();
+  atualizarEstado();
+})();
+</script>
+</body>
+</html>
